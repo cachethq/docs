@@ -215,6 +215,50 @@
     {
       "source": "/v3.x/trademarks",
       "destination": "/trademarks"
+    },
+    {
+      "source": "/installing-cachet",
+      "destination": "/v2.x/installation/guide"
+    },
+    {
+      "source": "/get-started-with-docker",
+      "destination": "/v2.x/installation/docker"
+    },
+    {
+      "source": "/configuring-mail",
+      "destination": "/v2.x/configuration/mail"
+    },
+    {
+      "source": "/github-oauth-token",
+      "destination": "/v2.x/configuration/github-oauth-token"
+    },
+    {
+      "source": "/updating-cachet",
+      "destination": "/v2.x/installation/upgrading"
+    },
+    {
+      "source": "/setup-subscribers",
+      "destination": "/v2.x/configuration/subscribers"
+    },
+    {
+      "source": "/installing-cachet-on-windows",
+      "destination": "/v2.x/installation/windows"
+    },
+    {
+      "source": "/configuring-the-queue",
+      "destination": "/v2.x/configuration/queue"
+    },
+    {
+      "source": "/beacons",
+      "destination": "/v2.x/installation/beacons"
+    },
+    {
+      "source": "/client-libraries",
+      "destination": "/v2.x/client-libraries"
+    },
+    {
+      "source": "/component-statuses",
+      "destination": "/v2.x/component-statuses"
     }
   ],
   "contextual": {
