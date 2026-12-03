@@ -1444,8 +1444,6 @@
                                 "type": "string",
                                 "enum": [
                                     "components",
-                                    "componentsCount",
-                                    "componentsExists",
                                     "components.group",
                                     "updates",
                                     "updatesCount",
@@ -1753,8 +1751,6 @@
                                 "type": "string",
                                 "enum": [
                                     "components",
-                                    "componentsCount",
-                                    "componentsExists",
                                     "components.group",
                                     "updates",
                                     "updatesCount",
@@ -4127,8 +4123,6 @@
                                 "type": "string",
                                 "enum": [
                                     "components",
-                                    "componentsCount",
-                                    "componentsExists",
                                     "components.group",
                                     "updates",
                                     "updatesCount",
@@ -4430,8 +4424,6 @@
                                 "type": "string",
                                 "enum": [
                                     "components",
-                                    "componentsCount",
-                                    "componentsExists",
                                     "components.group",
                                     "updates",
                                     "updatesCount",
