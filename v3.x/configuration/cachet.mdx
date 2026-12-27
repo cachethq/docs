@@ -31,9 +31,34 @@ The status page displays timestamps in the visitor's local time.
 Cachet currently ships with the following locales: Deutsch (DE), Deutsch (AT), Deutsch (CH), English, English (UK),
 Spanish (ES), 한국어, Nederlands, Filipino, Português (BR), 简体中文, and 繁體中文.
 
-## Incident days
+## Homepage incidents
 
-This setting controls how many days of incidents appear on each page. Older incidents appear on separate pages.
+New installations show **Active incidents only** with uptime charts. If you upgrade, Cachet keeps **Timeline** and
+your existing uptime chart setting.
+
+To change the layout, open **Settings → Manage Cachet** in the dashboard. Under **Display settings**, turn on
+**Display system status**, choose a layout under **Homepage incidents**, then save your changes.
+
+- **Active incidents only** shows unresolved incidents and maintenance in progress together in the status banner.
+  When you mark an incident as **Fixed**, it leaves the banner. Visitors can still find it in **Incident history**.
+- **Timeline** lists incidents and completed maintenance by day. Use this layout if you want visitors to see
+  recent resolutions without leaving the homepage.
+
+Both layouts show upcoming maintenance separately. Visitors can open **Incident history** in either layout and
+filter incidents and completed maintenance by affected component.
+
+### Display system status
+
+**Display system status** shows 90 days of component uptime, or 30 days on narrow screens. Turning it off hides
+the charts and switches the homepage to **Timeline**. Turn it back on to restore your saved layout.
+
+### Homepage timeline settings
+
+These settings only affect **Timeline**. They never limit **Incident history**.
+
+- **Incident days** sets how many days appear on each page.
+- **Show recent incidents only** replaces pagination with a fixed number of recent days.
+- **Only show disrupted days** hides days without incidents or maintenance.
 
 ## Major outage threshold
 
@@ -89,17 +114,9 @@ Leaving the link enabled helps others find Cachet. Thank you for supporting the 
 **Display Graphs** shows [metric](/v3.x/guide/metrics) graphs, such as uptime and response time, on your status page.
 This setting is enabled by default.
 
-### Recent incidents only
-
-**Recent Incidents Only** limits the incident history to a specified number of days. Cachet hides older incidents.
-
 ### Show timezone
 
 **Show Timezone** displays your status page's timezone in the footer.
-
-### Only show disrupted days
-
-**Only Show Disrupted Days** hides days without incidents. By default, the status page displays all days.
 
 ### Dynamic favicon
 

@@ -13,12 +13,16 @@ the dashboard. Incidents consist of:
 - **Occurred At**: The time the incident occurred. This can be left empty if the incident happened at the time of reporting.
 - **Published At**: An optional time to publish the incident. While set in the future, the incident is hidden from the status page and public API until that moment. Leave it empty to publish immediately.
 - **Visibility**: Whether the incident should be visible to users, guests or always be hidden.
-- **Pinned**: Whether the incident is pinned to the top of your status page. Pinned incidents remain prominently displayed until you unpin them.
+- **Pinned**: Whether the incident appears above the [homepage timeline](#pinned-incidents).
 
 To record an incident, click **New Incident** in the dashboard's top navigation bar. To view and manage existing incidents,
 click **Incidents** in the sidebar.
 
 ## Pinned incidents
+
+Pinning applies only to the **Timeline** layout. With [Active incidents only](/v3.x/configuration/cachet#homepage-incidents),
+the status banner shows unresolved incidents whether or not they're pinned. Pinning a fixed incident won't bring it back
+to the homepage.
 
 Enable **Pinned** when creating or editing an incident to pin it above the incident timeline on your status page. Pinned
 incidents remain at the top even when their **Occurred At** date falls outside the timeline's selected date range, making
