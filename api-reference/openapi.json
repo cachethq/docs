@@ -5926,11 +5926,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -5947,11 +5954,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "pivot": {
@@ -6141,11 +6155,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -6162,11 +6183,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             }
                         },
@@ -6876,11 +6904,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "published": {
@@ -6897,11 +6932,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "created": {
@@ -6918,11 +6960,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -6939,11 +6988,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             }
                         },
@@ -7124,11 +7180,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -7145,11 +7208,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             }
                         },
@@ -7249,11 +7319,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -7270,11 +7347,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             }
                         },
@@ -7398,11 +7482,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -7419,11 +7510,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             }
                         },
@@ -7592,15 +7690,28 @@
                                 "type": "object",
                                 "properties": {
                                     "human": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     },
                                     "string": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "completed": {
@@ -7617,11 +7728,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "published": {
@@ -7638,11 +7756,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "created": {
@@ -7659,11 +7784,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -7680,11 +7812,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             }
                         },
@@ -7842,11 +7981,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "meta": {
@@ -7867,11 +8013,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -7888,11 +8041,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             }
                         },
@@ -8067,11 +8227,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             },
                             "updated": {
@@ -8088,11 +8255,18 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "timestamp": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "human",
-                                    "string"
+                                    "string",
+                                    "timestamp"
                                 ]
                             }
                         },
