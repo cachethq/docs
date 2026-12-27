@@ -3,6 +3,26 @@ title: 'Changelog'
 description: 'Learn about the changes in Cachet.'
 ---
 
+<Update label="December 2026">
+    # Added
+
+    - (Core) Visitors can filter **Incident history** by affected component to find incidents and completed maintenance [#526](https://github.com/cachethq/core/pull/526)
+    - (Core) The new [Homepage incidents](/v3.x/configuration/cachet#homepage-incidents) setting lets you show unresolved incidents and maintenance in progress together in the status banner [#527](https://github.com/cachethq/core/pull/527)
+
+    # Changed
+
+    - (Core) New installations default to **Active incidents only** with uptime charts. Upgrades keep **Timeline** and the existing chart setting [#527](https://github.com/cachethq/core/pull/527)
+    - (Core) Uptime charts show 30 days on narrow screens and 90 days on larger screens [`5f2f800`](https://github.com/cachethq/core/commit/5f2f80093ad6a9f37893ba2c640dcc3ddd45cd41)
+    - (Core) Simplified the pages for subscribing to and unsubscribing from status updates [`420b627`](https://github.com/cachethq/core/commit/420b627e1d392e8f3867ca28dd45812caf5f4d9e)
+
+    # Fixed
+
+    - (Core) Outages take priority over scheduled maintenance in the overall status [`63db147`](https://github.com/cachethq/core/commit/63db147d0b4af589ce17912e88f6f1535c0f0264)
+    - (Core) The **Last updated** timestamp now accounts for published maintenance and its updates [`f5b1bdb`](https://github.com/cachethq/core/commit/f5b1bdb8e263e0cdca168b2be852e072e7ff80bc)
+    - (Core) Both component views respect the order set in the dashboard [`8c78dd5`](https://github.com/cachethq/core/commit/8c78dd51769387acbfce0128d8b83459543608e4)
+    - (Core) Improved text contrast and chart colours across status page themes [`fa3e2bd`](https://github.com/cachethq/core/commit/fa3e2bd663adf074902ed74e39d0b40b7464eb7a)
+</Update>
+
 <Update label="July 2026">
     # Added
 
