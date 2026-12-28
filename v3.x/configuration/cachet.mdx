@@ -8,11 +8,13 @@ The **Settings** section of the Cachet dashboard contains the settings described
 
 ## Site name
 
-**Site Name** is the name Cachet displays in the title and header of your status page.
+Cachet uses **Site name** in browser tabs and page metadata. To also show it above the status summary,
+turn on **Show site name** under **Display settings**. This works with either component layout.
 
 ## About section
 
-The **About** section describes your organization, services, or status page.
+Use **About this site** to describe your organization or services. Turn off **Show About this site**
+under **Display settings** to hide the introduction without deleting it.
 
 <Tip>
     **About This Site** supports Markdown formatting.
@@ -28,48 +30,79 @@ The status page displays timestamps in the visitor's local time.
 **Language** sets the language of your status page. This setting and [Timezone](#timezone) are on
 **Settings**, then **Manage Localization**.
 
-Cachet currently ships with the following locales: Deutsch (DE), Deutsch (AT), Deutsch (CH), English, English (UK),
-Spanish (ES), 한국어, Nederlands, Filipino, Português (BR), 简体中文, and 繁體中文.
+Cachet ships with the following locales: العربية, Deutsch (DE), Deutsch (AT), Deutsch (CH), English, English (UK),
+Spanish (ES), Français, 한국어, Nederlands, Filipino, Português (BR), Português (PT), 简体中文, and 繁體中文.
 
-## Homepage incidents
+## Homepage layout
 
-New installations show **Active incidents only** with uptime charts. If you upgrade, Cachet keeps **Timeline** and
-your existing uptime chart setting.
+Open **Settings → Manage Cachet** and scroll to **Homepage layout**. Choose one card under **Component display**
+and one under **Incident display**, then click **Save changes**. You can pair either component display with either
+incident display. New installations use **Uptime charts** and **Active incidents only**.
 
-To change the layout, open **Settings → Manage Cachet** in the dashboard. Under **Display settings**, turn on
-**Display system status**, choose a layout under **Homepage incidents**, then save your changes.
+<Frame caption="The checkmarks show your selections. Changing one row leaves the other unchanged.">
+    <img src="/v3.x/images/homepage-layout.png" alt="Homepage layout in Manage Cachet with Uptime charts and Active incidents only selected." />
+</Frame>
 
-- **Active incidents only** shows unresolved incidents and maintenance in progress together in the status banner.
-  When you mark an incident as **Fixed**, it leaves the banner. Visitors can still find it in **Incident history**.
-- **Timeline** lists incidents and completed maintenance by day. Use this layout if you want visitors to see
-  recent resolutions without leaving the homepage.
+### Component display
 
-Compare the top of the same status page before and after switching from **Timeline** to **Active incidents only**.
+- **Uptime charts** show each component's current status, uptime percentage, and daily history. Visitors see
+  90 days on larger screens and 30 days on narrow screens.
+- **Status list** shows the current status of each component without a chart. Choose it for a shorter page
+  when visitors mainly need to know which services are available now.
 
 <Columns cols={2}>
-    <Frame caption="Before: Timeline">
-        <img src="/v3.x/images/homepage-incidents-timeline.png" alt="Maintenance in progress appears below the status banner. Incidents appear farther down the page." />
+    <Frame caption="Uptime charts on a narrow screen">
+        <img src="/v3.x/images/homepage-uptime-charts.png" alt="Four components with uptime percentages and 30 daily bars each." />
     </Frame>
-    <Frame caption="After: Active incidents only">
-        <img src="/v3.x/images/homepage-incidents-active.png" alt="The status banner lists two unresolved incidents and the same maintenance in progress." />
+    <Frame caption="Status list for the same services">
+        <img src="/v3.x/images/homepage-status-list.png" alt="Cachet Documentation has a partial outage. The other three services are operational." />
     </Frame>
 </Columns>
 
-Both layouts show upcoming maintenance separately. Visitors can open **Incident history** in either layout and
-filter incidents and completed maintenance by affected component.
+### Homepage incidents
 
-### Display system status
+The status summary at the top always shows unresolved incidents the visitor can see. For example, an outage
+that started ten days ago stays in the summary even if your timeline covers only the last seven days.
+Marking an incident **Fixed** removes it from the summary.
 
-**Display system status** shows 90 days of component uptime, or 30 days on narrow screens. Turning it off hides
-the charts and switches the homepage to **Timeline**. Turn it back on to restore your saved layout.
+Under **Incident display**, choose how much detail visitors see on the homepage:
+
+- **Active incidents only** groups ongoing maintenance with unresolved incidents in the summary. Visitors can
+  follow **Incident history** there to look up past events.
+- **Incident timeline** adds a daily record of incidents, updates, and completed maintenance farther down the page.
+  Ongoing maintenance has its own section. Choose this if visitors often check whether a recent issue was fixed.
+
+<Columns cols={2}>
+    <Frame caption="Active incidents only">
+        <img src="/v3.x/images/homepage-incidents-active.png" alt="The status summary groups a search outage and ongoing documentation maintenance above the Incident history link." />
+    </Frame>
+    <Frame caption="Incident timeline">
+        <img src="/v3.x/images/homepage-incidents-timeline.png" alt="The same outage stays at the top. A separate maintenance section shows start and end times." />
+    </Frame>
+</Columns>
+
+Both choices show upcoming maintenance separately. With **Incident timeline**, visitors can open **Incident history**
+beside the timeline heading. In either layout, they can filter history by affected component.
+
+<Note>
+    If you previously turned off **Display system status**, Cachet now uses your saved incident choice with
+    **Status list**. Select **Incident timeline** if you want to keep the daily record on the homepage.
+</Note>
 
 ### Homepage timeline settings
 
-These settings only affect **Timeline**. They never limit **Incident history**.
+Select **Incident timeline** to reveal these controls. They affect only the daily record, never the status
+summary or **Incident history**.
 
-- **Incident days** sets how many days appear on each page.
-- **Show recent incidents only** replaces pagination with a fixed number of recent days.
-- **Only show disrupted days** hides days without incidents or maintenance.
+- **Incident days** sets how many days appear on each page. Visitors can browse earlier dates.
+- **Show recent incidents only** replaces date navigation with a fixed window. Set **Number of days to show recent incidents**
+  to the length of that window.
+- **Only show disrupted days** hides days without incidents or completed maintenance. For example, a seven-day
+  window with incidents on two days and no maintenance shows just those two days.
+
+<Frame caption="A seven-day timeline with date navigation and quiet days included.">
+    <img src="/v3.x/images/homepage-timeline-settings.png" alt="Homepage timeline settings with Incident days set to 7 and both switches off." />
+</Frame>
 
 ## Major outage threshold
 
@@ -120,10 +153,10 @@ These settings control other parts of your status page.
 
 Leaving the link enabled helps others find Cachet. Thank you for supporting the project.
 
-### Display graphs
+### Show metric charts
 
-**Display Graphs** shows [metric](/v3.x/guide/metrics) graphs, such as uptime and response time, on your status page.
-This setting is enabled by default.
+**Show metric charts** displays [metrics](/v3.x/guide/metrics) such as response time on your status page.
+This setting is on by default. You can hide these charts without turning off component uptime charts.
 
 ### Show timezone
 
