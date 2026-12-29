@@ -1,59 +1,55 @@
 ---
 title: 'Schedules'
-description: 'Learn how to manage scheduled maintenance in Cachet.'
+description: 'Announce maintenance, set component statuses, and tell visitors when work finishes.'
 icon: 'clock'
 ---
 
-Use scheduled maintenance to tell users when you plan to work on your services and how the work may affect them.
+On the [dashboard](/v3.x/guide/dashboard), click **Schedule maintenance** under **Maintenance**. Give the work
+a name and explain which services visitors can still use in **Message**.
 
-A scheduled maintenance event consists of:
+## Planning a maintenance window
 
-- **Name**: A brief description of the maintenance.
-- **Message**: A detailed description of the maintenance.
-- **Scheduled At**: The date and time when the maintenance will start.
-- **Completed At**: The date and time when the maintenance was completed.
-- **Published At**: An optional time to publish the maintenance. While set in the future, the maintenance is hidden from the status page and public API until that moment. Leave it empty to publish immediately.
-- **Components**: The [components](/v3.x/guide/components) affected by the maintenance, along with the status each should display while it's underway (typically **Under Maintenance**).
-- **Notify subscribers**: Whether to notify your [subscribers](/v3.x/guide/subscribers) about this maintenance, for example when it's rescheduled or completed.
+1. Set **Scheduled at** to the start of the work and **Completed at** to the expected end. Leave the end
+   blank if you don't know when the work will finish.
+2. Click **Add component** for each affected service. Choose **Status during maintenance** for each one.
+   For example, set Database to **Under maintenance** and Search to **Performance issues**.
+3. Choose when to [publish the notice](#scheduling-publication) and whether to [notify subscribers](/v3.x/guide/subscribers).
+
+For site-wide maintenance, leave the component list empty. The [status summary](/v3.x/guide/status-page#understanding-the-overall-status)
+still reflects the work while it's in progress.
 
 ## Schedule statuses
 
 Cachet determines a schedule's status from the current date and time. The possible statuses are:
 
-- **Upcoming**: The maintenance is scheduled to start in the future.
-- **In Progress**: The maintenance is currently in progress.
-- **Complete**: The maintenance has been completed.
+- **Upcoming**: The start time is in the future.
+- **In progress**: Work has started and the end time is blank or in the future.
+- **Complete**: The end time has passed. The window appears in [incident history](/v3.x/guide/status-page#finding-past-events).
 
 ## Scheduling publication
 
-To prepare maintenance before publishing it, set **Published At** to a future date and time. The maintenance stays a
-draft until that time, then appears automatically.
+Set **Published at** to the time visitors should first see the notice. For example, publish on Monday for
+work scheduled on Friday. Visitors see the notice on Monday, but component statuses change on Friday.
+Leave **Published at** blank to announce the work immediately.
 
-Until the published date passes:
+<Frame caption="The notice goes live on 28 December. The maintenance window runs from 22:00 to 23:00 the next day.">
+    <img className="block dark:hidden" src="/v3.x/images/maintenance-window-light.png" alt="API upgrade form with Published at on 28 December, Scheduled at and Completed at on 29 December, and subscriber notifications on." />
+    <img className="hidden dark:block" src="/v3.x/images/maintenance-window-dark.png" alt="API upgrade form with Published at on 28 December, Scheduled at and Completed at on 29 December, and subscriber notifications on." />
+</Frame>
 
-- The maintenance is hidden from the status page and from public reads of the [API](/api-reference/introduction), including requests from guests and read-only API tokens.
-- It stays fully visible and editable in the dashboard, over the [MCP server](/v3.x/guide/mcp), and to API tokens with the `schedules.manage` ability.
-- Any [subscriber notifications](/v3.x/guide/subscribers) are deferred until the maintenance is published.
-
-This is independent of **Scheduled At**, which controls when the maintenance window itself begins. Leave **Published At**
-empty to publish the maintenance immediately.
+Until publication, the schedule stays off the status page and out of public API results. Review it in
+the dashboard under **Schedules → Scheduled (not yet published)**. To read drafts through the
+[API](/api-reference/introduction) or [MCP server](/v3.x/guide/mcp), your key needs `schedules.manage`.
 
 <Note>
-    Subscriber notifications for published maintenance are dispatched by the scheduled `cachet:publish-scheduled`
-    command, so make sure Cachet's [scheduler](/v3.x/installation) is running.
+    Keep the [scheduler](/v3.x/installation) running so `cachet:publish-scheduled` can queue
+    [subscriber notifications](/v3.x/guide/subscribers) after publication.
 </Note>
 
 ## Schedule updates
 
-Add an update when maintenance takes longer than expected or when you have more information to share.
+Open **Schedules** and click **Record update** to share progress. If the work will take longer than planned,
+change **Completed at** before the original end time passes.
 
-A scheduled update consists of:
-
-- **Message**: A detailed description of the update.
-- **Completed At**: The date and time that the maintenance was completed.
-
-To update a schedule, open **Schedules** in the dashboard and click **Record Update** on the schedule.
-
-<Note>
-    You cannot add updates to "Completed" schedules.
-</Note>
+If you finish early or left the end time blank, click **Complete maintenance** and enter the finish time.
+You can't record further updates on a completed schedule in the dashboard.

@@ -1,5 +1,5 @@
 ---
-title: Introduction
+title: 'Introduction'
 description: 'Cachet is an open source, self-hosted status page system.'
 ---
 
@@ -8,7 +8,7 @@ description: 'Cachet is an open source, self-hosted status page system.'
 </Tip>
 
 <CardGroup>
-    <Card title="Cachet API" href="/api-reference" icon="square-terminal">
+    <Card title="Cachet API" href="/api-reference/introduction" icon="square-terminal">
         Use the Cachet API to manage your status page.
     </Card>
     <Card title="Sponsor Cachet" href="https://github.com/sponsors/cachethq" icon="box-heart">
@@ -18,9 +18,8 @@ description: 'Cachet is an open source, self-hosted status page system.'
 
 ## Overview
 
-Cachet is an open source, self-hosted status page system.
-
-Use Cachet to keep your customers and stakeholders informed during downtime and maintenance. Manage updates through the dashboard and customize your status page's interface.
+Visitors use your [status page](/v3.x/guide/status-page) to check service availability and look up past outages.
+Use the [dashboard](/v3.x/guide/dashboard) to report incidents, share updates, and announce planned maintenance.
 
 <Warning>
     Host Cachet separately from your main application. Your status page needs to stay online when your application is down.
@@ -28,9 +27,9 @@ Use Cachet to keep your customers and stakeholders informed during downtime and 
     Run Cachet on infrastructure independent of the application, web service, or SaaS product it reports on. Use a different server, provider, or region, with its own database and dependencies. If Cachet shares infrastructure with your product, the same outage can take both offline and prevent customers from reading status updates.
 </Warning>
 
-<Frame caption="Screenshot of Cachet v3.x">
-    <img className="block dark:hidden" src="/v3.x/images/screenshot-light.png" alt="Cachet in light mode" />
-    <img className="hidden dark:block" src="/v3.x/images/screenshot-dark.png" alt="Cachet in dark mode" />
+<Frame caption="Visitors can see that exports are delayed, review uptime, and check when the API upgrade starts.">
+    <img className="block dark:hidden" src="/v3.x/images/screenshot-light.png" alt="ACME demo status page showing delayed project exports, daily uptime bars, API traffic, and upcoming maintenance." />
+    <img className="hidden dark:block" src="/v3.x/images/screenshot-dark.png" alt="ACME demo status page showing delayed project exports, daily uptime bars, API traffic, and upcoming maintenance." />
 </Frame>
 
 ## Cachet v3.x status

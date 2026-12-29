@@ -1,20 +1,25 @@
 ---
 title: 'Theme'
-description: 'Set a banner image and choose colors for your status page.'
+description: 'Choose a theme, upload a banner, and set your status page colours.'
 icon: 'swatchbook'
 ---
 
-To change your status page's banner and colors, open **Settings**, then **Manage Theme** in the Cachet dashboard.
+Open **Settings → Manage Theme** in the dashboard to change how the status page looks.
 
 For custom CSS selectors and programmatic content insertion, see [Theme hooks](/v3.x/configuration/theme-hooks).
 
+## Appearance
+
+Under **Theme**, choose **Automatic (System)** to follow each visitor's device preference and let them
+switch themes. Choose **Light** or **Dark** to use the same theme for everyone.
+
 ## Banner image
 
-To replace the banner at the top of your status page, drag an image into **Banner Image** or click the field to select a file.
+Drag an image into **Banner image** or click the field to select a file.
 
-<Frame caption="Cachet's 'Manage Theme' Dashboard">
-    <img className="block dark:hidden" src="/v3.x/images/manage-theme-light.png" alt="Manage Theme" />
-    <img className="hidden dark:block" src="/v3.x/images/manage-theme-dark.png" alt="Manage Theme" />
+<Frame caption="Banner and appearance settings in Manage Theme">
+    <img className="block dark:hidden" src="/v3.x/images/manage-theme-light.png" alt="ACME banner preview with Automatic (System) selected and a blue accent colour." />
+    <img className="hidden dark:block" src="/v3.x/images/manage-theme-dark.png" alt="ACME banner preview with Automatic (System) selected and a blue accent colour." />
 </Frame>
 
 <Tip>
@@ -25,7 +30,7 @@ Cachet also uses the image as the logo in outgoing emails. Cachet accepts JPEG, 
 and WebP images up to 1 MB by default. You can change the storage disk, maximum upload size, and accepted image types
 with the [image upload environment variables](/v3.x/configuration/environment#image-uploads).
 
-Click **Save** to apply your changes.
+Click **Save changes** to apply your changes.
 By default, Cachet stores images in `storage/app/public`. To make the image publicly accessible, run this command from your Cachet directory:
 
 ```bash
@@ -47,7 +52,7 @@ CACHET_TRUSTED_PROXIES="192.168.1.1,192.168.1.2"
 
 ## Accents
 
-Accent colors apply to elements such as buttons and links. Choose one of these colors:
+Choose an **Accent color** for buttons and links:
 
 - <div className="inline-block rounded-full size-4 bg-primary"></div> Cachet
 - <div className="inline-block rounded-full size-4" style={{backgroundColor: "rgb(239, 68, 68)"}}></div> Red
@@ -68,9 +73,9 @@ Accent colors apply to elements such as buttons and links. Choose one of these c
 - <div className="inline-block rounded-full size-4" style={{backgroundColor: "rgb(236, 72, 153)"}}></div> Pink
 - <div className="inline-block rounded-full size-4" style={{backgroundColor: "rgb(244, 63, 94)"}}></div> Rose
 
-By default, Cachet pairs your accent color with a background color.
-To choose a different background, disable **Accent Pairing** and select a Tailwind gray.
+By default, Cachet pairs your accent colour with a background colour.
+To choose a different background, turn off **Accent pairing** and select a **Base color**.
 
 ### Custom colors
 
-To set colors with CSS, use the [Customization](/v3.x/configuration/customization) panel.
+To set colours with CSS, use the [Customization](/v3.x/configuration/customization) panel.

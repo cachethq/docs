@@ -1,6 +1,6 @@
 ---
 title: 'Subscribers'
-description: 'Learn how to manage subscribers in Cachet.'
+description: 'Set up email notifications, manage subscribers, and send incident updates to Slack.'
 icon: 'user-check'
 ---
 
@@ -9,36 +9,42 @@ on your status page.
 
 ## Configuring mail
 
-Before Cachet can send notifications, configure mail settings. In the dashboard, open **Manage Notifications** under **Settings**.
-
-You may configure an SMTP or Sendmail mailer along with the sender name and address, or leave the settings empty to
-use your host application's default mail configuration. Cachet encrypts mail credentials at rest.
+Open **Settings → Manage Notifications** in the dashboard. Under **Mail server**, choose SMTP or Sendmail
+and enter the sender name and address. Leave **Mailer** blank to use your application's mail settings.
+Cachet encrypts stored mail credentials.
 
 <Tip>
-    Use the "Send Test Email" action to verify your mail settings before saving them.
+    Click **Send test email** to check the settings before saving. **Log (for testing)** writes messages to
+    the application log instead of delivering them.
 </Tip>
 
 ## Allowing subscriptions
 
-Subscriptions are disabled by default. Enable the "Allow Subscriptions" setting on the "Manage Notifications" page
-to allow visitors to subscribe.
+Subscriptions are off by default. Turn on **Allow subscriptions** in **Settings → Manage Notifications**.
 
-When enabled, the status page header links to a subscribe page. New subscribers receive a verification email and
-must confirm their address before Cachet sends them notifications.
+Visitors can now click **Subscribe** in the status page header. They must confirm their address using the link
+in the verification email before they receive notifications.
 
 ## Notifications
 
-The following events trigger an email to verified subscribers:
-
-- a new incident, when "Notify Subscribers?" is enabled on the incident
-- an update to an existing incident
-- scheduled maintenance that is created, rescheduled, updated, or completed, when notifications are enabled on the schedule
+- For incidents, choose **Guests** under **Visible** and turn on **Notify subscribers of this incident**.
+  Cachet emails subscribers when you publish the incident and when you post updates.
+- For maintenance, turn on **Notify subscribers of this maintenance**. Cachet emails subscribers when you
+  publish, reschedule, update, or complete the work.
 
 Every email includes an unsubscribe link. Cachet queues all notifications. Run a
 [queue worker](/v3.x/installation#installing-cachet) to deliver them.
 
-Cachet can also email dashboard users when an incident has seen no activity for a configurable number of hours.
-This feature is off by default. Configure it on the **Manage Notifications** page.
+### Reminding your team
+
+With **Allow subscriptions** on, turn on **Notify about long-running incidents** and set **Hours without an update**
+to a value between 1 and 720. Cachet checks hourly and emails dashboard users about unresolved incidents.
+Posting an update restarts the timer. Turning off subscriptions also turns off these reminders.
+
+<Frame caption="With this setting, the team gets a reminder after six hours without an update.">
+    <img className="block dark:hidden" src="/v3.x/images/notifications-light.png" alt="Manage Notifications with subscriptions and long-running incident reminders on and Hours without an update set to 6." />
+    <img className="hidden dark:block" src="/v3.x/images/notifications-dark.png" alt="Manage Notifications with subscriptions and long-running incident reminders on and Hours without an update set to 6." />
+</Frame>
 
 ## Slack subscriptions
 
@@ -77,14 +83,13 @@ commands and troubleshooting.
 
 ## Managing subscribers
 
-The "Subscribers" section of the dashboard lists every subscriber and their verification status. From here you may
-add subscribers manually, resend verification emails, verify a subscriber without email confirmation, or remove
-subscribers.
+Open **Subscribers** in the dashboard to add or remove subscribers and check **Verified at**. If someone missed
+the email, click **Resend verification**. Use **Verify** only if you've already confirmed their address.
 
 ## Subscriber API
 
-You may also manage subscribers through the [Cachet API](/api-reference). Because subscriber emails are personal
-data, every subscriber endpoint requires authentication, including read requests:
+Every subscriber endpoint requires [authentication](/api-reference/authentication), including read requests,
+because the responses contain email addresses.
 
 | Method | URI | Required ability |
 | --- | --- | --- |
@@ -94,5 +99,18 @@ data, every subscriber endpoint requires authentication, including read requests
 | PUT/PATCH | `/api/subscribers/{subscriber}` | `subscribers.manage` |
 | DELETE | `/api/subscribers/{subscriber}` | `subscribers.delete` |
 
-Creating a subscriber through the API sends a verification email unless you pass `verified: true`, which is useful
-when syncing subscribers from an external system.
+To subscribe someone to specific components, send a body like this to `POST /api/subscribers`:
+
+```json
+{
+  "email": "oncall@example.com",
+  "global": false,
+  "components": [2, 7]
+}
+```
+
+This subscriber receives notifications for events affecting either component. Only global subscribers receive
+notifications for events without linked components. Set `global` to `true` for all components.
+
+Cachet sends a verification email unless you pass `verified: true`. Only use this option for addresses you've
+already verified in another system.

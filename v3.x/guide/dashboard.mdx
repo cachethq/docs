@@ -1,23 +1,46 @@
 ---
 title: 'Dashboard'
-description: "Learn about Cachet's dashboard."
+description: 'Check service health, report incidents, and schedule maintenance from the dashboard.'
 icon: 'gauge'
 ---
 
-[Filament](https://filamentphp.com), an open source dashboard tool for Laravel, powers the Cachet dashboard.
-Open your status page's `/dashboard` URL to manage your Cachet installation, including incidents, components, and subscribers.
+Append `/dashboard` to your status page URL and sign in. The overview shows open incidents, operational
+components, and total subscribers, including how many have verified their email address.
+Select a count to open the corresponding list.
+
+<Frame caption="One component has performance issues. Check Open incidents for the report and Maintenance for upcoming work.">
+    <img className="block dark:hidden" src="/v3.x/images/dashboard-overview-light.png" alt="Dashboard showing three of four components operational, delayed project exports, and an upcoming API upgrade." />
+    <img className="hidden dark:block" src="/v3.x/images/dashboard-overview-dark.png" alt="Dashboard showing three of four components operational, delayed project exports, and an upcoming API upgrade." />
+</Frame>
+
+## Responding to an outage
+
+Check **Open incidents** for an existing report. Select a row to edit it, or click **Create incident** to
+[report a new issue](/v3.x/guide/incidents). Link the affected components so visitors can find the report
+in [incident history](/v3.x/guide/status-page#finding-past-events).
+
+To change a component's status directly, use its [status buttons](/v3.x/guide/components#managing-components-from-the-dashboard).
+An unresolved incident can still take priority over the status you select.
+
+## Planning maintenance
+
+**Maintenance** lists upcoming and in-progress windows in start time order. Select a row to edit a window,
+or click **Schedule maintenance** to [announce planned work](/v3.x/guide/schedules).
+
+<Tip>
+    The dashboard includes drafts and non-public resources. Open the status page in a private browser window
+    to check what a visitor sees without signing in.
+</Tip>
 
 ## User management
 
-To manage dashboard access, see the [Users](/v3.x/guide/users) guide.
+Open **Edit Profile** to change your password or set up [two-factor authentication](/v3.x/guide/users#two-factor-authentication).
+Admins can also [manage dashboard access](/v3.x/guide/users) for other team members.
 
 ## Markdown
 
-Cachet uses [Markdown](https://www.markdownguide.org) for incident messages and component descriptions. Markdown is a
-markup language that uses plain text syntax to format content.
+Use [Markdown](https://www.markdownguide.org) to format incident messages and component descriptions. For example:
 
 ```markdown
-# Incident Title
-
-This is my **first incident**. It's _really_ [serious](https://www.youtube.com/shorts/1LOQOKXTDLY).
+We're investigating **delayed email delivery**. We'll post our next update by **14:30 UTC**.
 ```

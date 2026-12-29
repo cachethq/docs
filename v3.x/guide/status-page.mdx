@@ -1,0 +1,63 @@
+---
+title: 'Status page'
+description: 'Check service availability, read uptime charts, and find past incidents and maintenance.'
+icon: 'signal'
+---
+
+Start with the summary at the top of the status page. It lists unresolved incidents, even if they started
+before the dates on the homepage. Open an incident to read its updates. Check **Upcoming maintenance**
+for work that hasn't started yet.
+
+## Understanding the overall status
+
+Cachet checks for outages before maintenance. For example, if the database is under maintenance and the API
+has an unresolved incident, visitors see an outage in the summary.
+
+- **Major outage** appears when the percentage of visible, enabled components with a major outage reaches the
+  [major outage threshold](/v3.x/configuration/cachet#major-outage-threshold).
+- **Partial outage** covers performance issues, partial outages, major outages below the threshold, and unresolved
+  incidents. An incident can affect the summary even if it has no linked components.
+- **Under maintenance** appears during published maintenance or when a component is under maintenance, provided
+  no outage takes priority. Maintenance can cover the whole site without listing individual components.
+- **Operational** means all visible components are operational and there are no unresolved incidents or active
+  maintenance windows. A component with an unknown status prevents an all-clear.
+
+## Reading uptime charts
+
+With [uptime charts](/v3.x/configuration/cachet#component-display), each daily bar shows the most severe known
+status that day. The percentage measures time. A ten-minute outage affects the colour of the whole day's bar,
+but costs only ten minutes of uptime.
+
+Cachet divides the time a component was **Operational** by the time its status was known. Time before Cachet
+started tracking the component and periods marked **Unknown** don't count. Time marked **Under maintenance**
+counts as known time outside **Operational**. The percentage covers the period shown on screen.
+
+Hover over or tap a daily bar to see what happened that day.
+
+<Frame caption="The last bar for Dashboard shows which incident affected performance.">
+    <img className="block dark:hidden" src="/v3.x/images/uptime-day-light.png" alt="Dashboard uptime chart with the 28 December tooltip open, showing Delayed project exports." />
+    <img className="hidden dark:block" src="/v3.x/images/uptime-day-dark.png" alt="Dashboard uptime chart with the 28 December tooltip open, showing Delayed project exports." />
+</Frame>
+
+## Finding past events
+
+Open **Incident history** or append `/history` to your status page URL. History lists incidents by occurrence
+and completed maintenance by completion time, newest first. The [homepage timeline settings](/v3.x/configuration/cachet#homepage-timeline-settings)
+don't limit how far back you can look.
+
+1. Open **Filter by component**. If the list has more than 12 components, you can search by name.
+2. Select one or more components. Selecting API and Database shows events affecting either service. Events
+   with no linked components disappear while a filter is active.
+3. Open an event to read its details. **Back to history** returns you to the same filters and page.
+4. Choose **Older events** to go further back, or **Clear filters** to see all events again.
+
+<Frame caption="Filter by Dashboard to see both incidents and completed maintenance for that component.">
+    <img className="block dark:hidden" src="/v3.x/images/incident-history-light.png" alt="Dashboard history showing delayed exports, a completed database upgrade, and a resolved slowdown." />
+    <img className="hidden dark:block" src="/v3.x/images/incident-history-dark.png" alt="Dashboard history showing delayed exports, a completed database upgrade, and a resolved slowdown." />
+</Frame>
+
+## Following updates
+
+If the status page offers email subscriptions, open **Subscribe** and confirm your address using the link
+in your email. You can also add `/rss` to the status page URL for an incident feed, or
+[subscribe a Slack channel](/v3.x/guide/subscribers#slack-subscriptions) to receive each update separately.

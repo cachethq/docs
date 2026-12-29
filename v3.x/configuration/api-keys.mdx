@@ -4,21 +4,21 @@ description: 'Create API keys and choose their permissions.'
 icon: 'key'
 ---
 
-API keys authenticate requests to the [Cachet API](/api-reference). Create a separate key for each service and grant
+API keys authenticate requests to the [Cachet API](/api-reference/authentication). Create a separate key for each service and grant
 only the permissions that service needs.
 
 ## Creating an API key
 
 <Steps>
     <Step title="Open API key settings">
-        In the Cachet dashboard, open **Settings**, then **Manage API Keys**.
+        In the dashboard, open **Settings → Manage API Keys**. You only see keys created under your account.
     </Step>
     <Step title="Create a key">
         Click **New API Key**. Enter a name that helps you identify the service that uses the key.
 
-        Select an expiration date, or leave it blank for a key that never expires.
+        Set **Expires at** to a future date. The key expires at midnight on that date. Leave it blank for a key that never expires.
 
-        Select the permissions the service needs. Leaving permissions empty grants full access.
+        Select the permissions the service needs. **Leaving permissions empty grants full access.**
     </Step>
     <Step title="Save the token">
         <Warning>
@@ -31,23 +31,27 @@ only the permissions that service needs.
 
 ## Permissions
 
-API key permissions are called abilities. Leaving permissions empty grants full access.
-The available abilities for each resource are:
+Cachet calls permissions *abilities*. For example, a service that reports incidents and posts progress updates
+needs both `incidents.manage` and `incident-updates.manage`. It doesn't need either delete permission.
 
-| Resource | Abilities |
-| --- | --- |
-| Components | `manage`, `delete` |
-| Component groups | `manage`, `delete` |
-| Incidents | `manage`, `delete` |
-| Incident updates | `manage`, `delete` |
-| Incident templates | `manage`, `delete` |
-| Metrics | `manage`, `delete` |
-| Metric points | `manage`, `delete` |
-| Schedules | `manage`, `delete` |
-| Schedule updates | `manage`, `delete` |
-| Subscribers | `manage`, `delete` |
+<Frame caption="Select both manage permissions so the integration can report an incident and post follow-up messages.">
+    <img className="block dark:hidden" src="/v3.x/images/api-permissions-light.png" alt="API key form for Incident automation with only Manage Incidents and Manage Incident Updates selected." />
+    <img className="hidden dark:block" src="/v3.x/images/api-permissions-dark.png" alt="API key form for Incident automation with only Manage Incidents and Manage Incident Updates selected." />
+</Frame>
 
-The `manage` ability permits creation and updates. The `delete` ability permits deletion.
+| Resource | Create or update | Delete |
+| --- | --- | --- |
+| Components | `components.manage` | `components.delete` |
+| Component groups | `component-groups.manage` | `component-groups.delete` |
+| Incidents | `incidents.manage` | `incidents.delete` |
+| Incident updates | `incident-updates.manage` | `incident-updates.delete` |
+| Incident templates | `incident-templates.manage` | `incident-templates.delete` |
+| Metrics | `metrics.manage` | `metrics.delete` |
+| Metric points (create only) | `metric-points.manage` | `metric-points.delete` |
+| Schedules | `schedules.manage` | `schedules.delete` |
+| Schedule updates | `schedule-updates.manage` | `schedule-updates.delete` |
+| Subscribers | `subscribers.manage` | `subscribers.delete` |
+
 Most read-only endpoints are public unless your [API settings](/v3.x/configuration/cachet#api-access) require authentication.
 Subscriber read endpoints always require the `subscribers.manage` ability.
 
@@ -57,4 +61,5 @@ Subscriber read endpoints always require the `subscribers.manage` ability.
     Revoking an API key is irreversible. Services that use the key can no longer authenticate with it.
 </Warning>
 
-To revoke a key you no longer need, click **Revoke** next to the key.
+To rotate a key, create its replacement, update the service, and check that an authenticated request succeeds.
+Then click **Revoke** next to the old key.

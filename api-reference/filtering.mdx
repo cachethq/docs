@@ -1,19 +1,25 @@
 ---
 title: 'Filtering and sorting'
-description: 'Query parameters for filters, related resources, and sort order.'
+description: 'Filter results, include related resources, and choose a sort order.'
 ---
 
 ## Filtering
 
-The `filter` parameter limits results to matching resources. This request filters incidents by status:
+Use `filter` to return only the records you need. For example, find incidents with the
+[Investigating status](/v3.x/guide/incidents#incident-statuses):
 
 ```http
 GET /api/incidents?filter[status]=1
 ```
 
-<Note>
-    Supported filter fields vary by endpoint. Each endpoint reference lists its supported fields.
-</Note>
+To match incidents tagged with either `api` or `database`, separate the tags with a comma:
+
+```http
+GET /api/incidents?filter[tags]=api,database
+```
+
+Filters, relationships, and sort fields vary by endpoint. When using `curl`, add `--globoff` and quote
+the URL so that the brackets and `&` reach Cachet unchanged.
 
 ## Including related resources
 
@@ -22,10 +28,6 @@ The `include` parameter embeds related resources in the response. Its value is a
 ```http
 GET /api/incidents?include=components,updates
 ```
-
-<Note>
-    Supported relationships vary by endpoint. Each endpoint reference lists its supported relationships.
-</Note>
 
 ## Filtering by metadata
 
@@ -49,6 +51,10 @@ A hyphen before a field name selects descending order:
 GET /api/incidents?sort=-id
 ```
 
-<Note>
-    Supported sort fields vary by endpoint. Each endpoint reference lists its supported fields.
-</Note>
+## Combining parameters
+
+To fetch the ten newest incidents under investigation, with their affected components, combine the parameters:
+
+```shell
+curl --globoff 'https://status.example.com/api/incidents?filter[status]=1&include=components&sort=-created_at&per_page=10'
+```

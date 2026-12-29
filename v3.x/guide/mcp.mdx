@@ -11,9 +11,9 @@ such as Claude Code, Claude Desktop, and Cursor, operate your status page. Agent
 
 ## Enabling the MCP server
 
-The MCP server is disabled by default. To enable it, open **Settings** in your Cachet dashboard.
-Under **MCP Server Settings**, turn on **Enable MCP Server**. While the server is disabled, every MCP request
-receives a 404 response.
+The MCP server is off by default. Open **Settings → Manage Cachet** in the dashboard.
+Under **MCP server settings**, turn on **Enable MCP server**. While the server is off, every MCP request
+receives a `404` response.
 
 Once enabled, the MCP server is available over the streamable HTTP transport at the `/mcp` path of your Cachet
 installation:
@@ -23,7 +23,7 @@ https://status.example.com/mcp
 ```
 
 <Note>
-    When you change **Enable MCP Server**, Cachet turns **Require Authentication** back on to prevent accidental public access.
+    When you change **Enable MCP server**, Cachet turns **Require authentication** back on to prevent accidental public access.
 </Note>
 
 ## Authentication
@@ -35,7 +35,7 @@ token in the `Authorization` header:
 Authorization: Bearer YOUR_KEY_HERE
 ```
 
-The "Require Authentication" setting controls who may connect:
+**Require authentication** controls who can connect:
 
 - **Enabled (default)**: Every MCP connection requires an API key. Requests without a valid token receive a 401 response.
 - **Disabled**: Read-only tools are public, matching the status page and the API. Write tools always require an API key
@@ -44,13 +44,13 @@ The "Require Authentication" setting controls who may connect:
 The permissions on an API key determine which tools an agent can use. Write tools are only advertised to sessions
 whose token holds the matching permission, so an agent connecting with a read-only key is only offered read-only tools.
 
-Unauthenticated sessions see exactly what a status page guest sees: components in hidden groups, disabled components,
-and invisible incidents and schedules are excluded from results. Authenticated sessions can see all resources,
-matching the Cachet API.
+Public results exclude disabled components, hidden groups, and unpublished incidents and schedules.
+To read drafts, the key needs `incidents.manage` for incidents or `schedules.manage` for maintenance.
+Subscriber tools always require [subscriber permissions](#subscribers).
 
 <Tip>
     Create a dedicated API key for each agent with only the permissions it needs. For example, an incident response
-    agent may only need the "Manage Incidents" and "Manage Incident Updates" permissions.
+    agent that creates incidents and posts updates needs `incidents.manage` and `incident-updates.manage`.
 </Tip>
 
 ## Connecting an agent

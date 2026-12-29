@@ -1,88 +1,99 @@
 ---
 title: 'Incidents'
-description: 'Learn how to manage incidents in Cachet.'
+description: 'Report an issue, link affected components, and post updates until the service recovers.'
 icon: 'traffic-cone'
 ---
 
-In Cachet, an incident represents any ongoing issue or event that affects the service. You can manage incidents via
-the dashboard. Incidents consist of:
+On the [dashboard](/v3.x/guide/dashboard), click **Create incident** under **Open incidents**. Give the issue
+a short name, choose a [status](#incident-statuses), and explain the impact in **Message**. Include a workaround
+or the time of your next update if you know it.
 
-- **Name**: A brief description of the incident.
-- **Status**: The current status of the incident.
-- **Message**: A detailed description of the incident.
-- **Occurred At**: The time the incident occurred. This can be left empty if the incident happened at the time of reporting.
-- **Published At**: An optional time to publish the incident. While set in the future, the incident is hidden from the status page and public API until that moment. Leave it empty to publish immediately.
-- **Visibility**: Whether the incident should be visible to users, guests or always be hidden.
-- **Pinned**: Whether the incident appears above the [homepage timeline](#pinned-incidents).
+## Reporting an incident
 
-To record an incident, click **New Incident** in the dashboard's top navigation bar. To view and manage existing incidents,
-click **Incidents** in the sidebar.
+1. Set **Occurred at** if the issue started before you reported it. Leave it blank to use the current time.
+2. Click **Add component** for each [affected service](#incident-components) and select its status.
+3. Under **Visible**, choose **Guests** for everyone, **Users** for signed-in users, or **Always hidden** to
+   keep the incident off the status page.
+4. Leave **Published at** blank to publish now or [schedule publication](#scheduling-publication).
+   If subscriptions are enabled, choose whether to [notify subscribers](/v3.x/guide/subscribers).
+
+Use **Private note** for handover details, such as an internal ticket number. Only dashboard users can read it.
+Cachet leaves it out of the status page, API responses, webhooks, and subscriber emails. Use **Tags** to group
+related incidents and **Meta** for key-value pairs you want to [filter through the API](/api-reference/filtering).
+
+<Frame caption="Tell visitors their exports are still queued. Leave Published at blank to publish the report now.">
+    <img className="block dark:hidden" src="/v3.x/images/incident-create-light.png" alt="Incident form with Investigating selected, a public message about queued exports, a private ticket reference, and Performance issues selected for Dashboard." />
+    <img className="hidden dark:block" src="/v3.x/images/incident-create-dark.png" alt="Incident form with Investigating selected, a public message about queued exports, a private ticket reference, and Performance issues selected for Dashboard." />
+</Frame>
 
 ## Pinned incidents
 
 You don't need to pin an ongoing incident to keep it visible. Both [incident displays](/v3.x/configuration/cachet#homepage-incidents)
 show unresolved incidents in the status summary, even when they started before the timeline's date range.
 
-With **Incident timeline**, enable **Pinned** when creating or editing an incident to keep its full details above
+With **Incident timeline**, turn on **Pin the incident to the top of the status page** to keep its full details above
 the dated entries. For example, pin a fixed incident while visitors still need to read its postmortem.
 With **Active incidents only**, pinning a fixed incident won't bring it back to the homepage.
 
 Pinned incidents appear only in the pinned section, not in their normal dated position in the timeline.
 You can pin more than one incident. Cachet orders pinned incidents from newest to oldest by their occurrence
-time. Disable **Pinned** to return an incident to its usual position in the timeline.
+time. Turn off pinning to return an incident to its usual position in the timeline.
 
-### Incident statuses
+## Incident statuses
 
 Incidents and updates in Cachet can have one of the following statuses:
 
-- <Tooltip tip="Status ID: 0"><Icon icon="square-0" /></Tooltip> **Reported**: The incident has been reported.
-- <Tooltip tip="Status ID: 1"><Icon icon="square-1" /></Tooltip> **Investigating**: The incident is actively being investigated.
-- <Tooltip tip="Status ID: 2"><Icon icon="square-2" /></Tooltip> **Identified**: The cause of the incident has been identified.
-- <Tooltip tip="Status ID: 3"><Icon icon="square-3" /></Tooltip> **Watching**: The incident or the resolution is being watched.
-- <Tooltip tip="Status ID: 4"><Icon icon="square-4" /></Tooltip> **Fixed**: The incident is fully resolved.
+| API value | Status | When to use it |
+| --- | --- | --- |
+| `0` | Reported | You've received a report of a problem. |
+| `1` | Investigating | You're looking for the cause. |
+| `2` | Identified | You know what's causing the problem. |
+| `3` | Watching | You're checking whether a fix has worked. |
+| `4` | Fixed | The issue is resolved. |
 
 ## Scheduling publication
 
-To prepare an incident before publishing it, set **Published At** to a future date and time. The incident appears
-automatically at that time.
-
-Until the published date passes, the incident is treated as a draft:
-
-- It is hidden from the status page and from public reads of the [API](/api-reference/introduction), including requests from guests and read-only API tokens.
-- It remains fully visible and editable in the dashboard, over the [MCP server](/v3.x/guide/mcp), and to API tokens with the `incidents.manage` ability, so you can review and adjust what you've prepared.
-- Cachet sends [subscriber notifications](/v3.x/guide/subscribers) when the incident is published, not when it is created.
-
-Leave **Published At** empty to publish the incident immediately. This is the default.
+Set **Published at** to a future date and time to save a draft. Until then, the incident stays off the status
+page and out of public API results. Review it in the dashboard. To read drafts through the [API](/api-reference/introduction)
+or [MCP server](/v3.x/guide/mcp), your key needs `incidents.manage`. Visibility rules still apply.
 
 <Note>
-    Publication is evaluated in real time, so an incident appears the moment its published date passes. Subscriber
-    notifications are dispatched by the scheduled `cachet:publish-scheduled` command, so make sure Cachet's
-    [scheduler](/v3.x/installation) is running.
+    Cachet publishes the incident at the selected time. Keep the [scheduler](/v3.x/installation) running so
+    `cachet:publish-scheduled` can queue [subscriber notifications](/v3.x/guide/subscribers) after publication.
 </Note>
 
 ## Incident components
 
 Link an incident to the [components](/v3.x/guide/components) it affects to show which parts of your service have a problem.
 
-After creating an incident, edit it and click **Attach** in the **Components** panel. When attaching a component,
-you can also select a new status for that component.
+For example, a database outage might cause **Major outage** for Database and **Performance issues** for Search.
+To add a service later, edit the incident and click **Attach** in the **Components** panel. When you mark the
+incident **Fixed**, Cachet stops applying its impact. [Other incidents or maintenance](/v3.x/guide/components#component-statuses)
+can still affect the component.
 
 ## Incident updates
 
-Add updates to an incident to keep users informed as the issue develops. Incident updates consist of:
+Open **Incidents** and click **Record update** next to the incident, or click **New update** while editing it.
+Enter a message describing what's changed, choose the new [status](#incident-statuses), and click **Submit**.
 
-- **Message**: A detailed description of the update.
-- **Status**: The [status](#incident-statuses) of the incident after the update.
+<Frame caption="Choose Identified once you know the cause, even if work on the fix is still underway.">
+    <img className="block dark:hidden" src="/v3.x/images/incident-update-light.png" alt="New update form with Identified selected and a message explaining that a stalled worker blocked the export queue." />
+    <img className="hidden dark:block" src="/v3.x/images/incident-update-dark.png" alt="New update form with Identified selected and a message explaining that a stalled worker blocked the export queue." />
+</Frame>
 
-To update an incident, open **Incidents** in the dashboard and click **Record Update** on the incident.
+<Frame caption="Visitors see the new message above the original report. Dashboard still shows performance issues.">
+    <img className="block dark:hidden" src="/v3.x/images/incident-public-light.png" alt="Public incident showing the Identified update, the original report about queued exports, and the affected Dashboard component." />
+    <img className="hidden dark:block" src="/v3.x/images/incident-public-dark.png" alt="Public incident showing the Identified update, the original report about queued exports, and the affected Dashboard component." />
+</Frame>
 
 <Note>
-    You cannot add updates to "Fixed" incidents.
+    Choose **Fixed** for the final update. You can't add updates to a **Fixed** incident in the dashboard.
 </Note>
 
 ## Incident templates
 
-Incident templates let you reuse content when creating incidents. Cachet supports two templating languages:
+Open **Incident Templates** in the dashboard to save a message you use often. Enter a name, check the generated
+**Slug**, and write the message in **Template**. Choose one of two options under **Engine**:
 
 <CardGroup>
     <Card icon="symfony" title="Twig" defaultOpen={true} href="https://twig.symfony.com" horizontal img="https://twig.symfony.com/images/logo.png">
@@ -94,5 +105,15 @@ Incident templates let you reuse content when creating incidents. Cachet support
     </Card>
 </CardGroup>
 
-To create an incident from a template through the API, pass the template and its variables. Cachet fills in the
-template with the values you provide.
+To use a saved template, send its slug as `template` and its variables as `template_vars` in the body of
+an [authenticated](/api-reference/authentication) `POST /api/incidents` request. For example, if your Twig
+template reads `We're investigating delays in {{ region }}.`, this request fills in the region:
+
+```json
+{
+  "name": "Delayed email delivery",
+  "status": 1,
+  "template": "delivery-delay",
+  "template_vars": { "region": "London" }
+}
+```

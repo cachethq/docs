@@ -1,19 +1,26 @@
 ---
-title: Webhooks
-description: Learn how to use webhooks in Cachet.
-icon: plug
+title: 'Webhooks'
+description: 'Send events to another service, check delivery attempts, and verify incoming requests.'
+icon: 'plug'
 ---
 
-You can configure Cachet to notify external services of various events using webhooks. Webhooks are HTTP callbacks
-triggered by specific events. When an event occurs, Cachet sends an HTTP `POST` request to the configured URL
-with a JSON payload containing information about the event. Webhooks consist of:
+Open **Settings → Manage Webhooks** in the dashboard to send a JSON `POST` request to another service
+when something changes in Cachet.
 
-- **Payload URL**: The URL that Cachet will send the webhook to.
-- **Secret**: A secret key used to sign the webhook payload. Use it to verify that the payload came from Cachet
-  and not a third party.
-- **Events**: The events that will trigger the webhook.
+1. Enter the receiving service's endpoint in **Payload URL**.
+2. Set a **Secret** so the service can [verify the signature](#signature-verification).
+3. Choose **Send all events** or **Only send selected events**. For example, select `component_status_changed`
+   to receive status changes without receiving every edit to a component.
 
-To add, edit, or delete webhooks, open **Manage Webhooks** in the dashboard.
+## Checking delivery
+
+Check **Success rate (24h)** in the webhook list. Open a webhook and scroll to **Attempts** to see the latest
+50 deliveries, including the event, time, and whether each attempt succeeded.
+
+<Frame caption="Use the event name and timestamp to find a failed delivery in your service's logs.">
+    <img className="block dark:hidden" src="/v3.x/images/webhook-attempts-light.png" alt="Five webhook attempts with a failed incident_created delivery marked by a cross and four successes marked by ticks." />
+    <img className="hidden dark:block" src="/v3.x/images/webhook-attempts-dark.png" alt="Five webhook attempts with a failed incident_created delivery marked by a cross and four successes marked by ticks." />
+</Frame>
 
 ## Supported events
 
@@ -31,6 +38,9 @@ Cachet currently supports the following events:
 - `metric_deleted`
 - `metric_point_created`
 - `metric_point_deleted`
+- `schedule_created`
+- `schedule_updated`
+- `schedule_deleted`
 - `subscriber_created`
 - `subscriber_unsubscribed`
 - `subscriber_verified`
@@ -47,16 +57,14 @@ Cachet/3.0 Webhook (+https://cachethq.io/docs)
 
 ### Payload
 
-The payload Cachet sends contains information about the event that triggered the webhook. The payload is a JSON
-object with the following structure:
+Use `event` to identify the change and `body` to read the affected resource. Here's an excerpt:
 
 ```json
 {
   "event": "incident_updated",
   "body": {
     "id": 3,
-    "component_id": null,
-    "name": "Test",
+    "name": "Delayed email delivery",
     "status": 2,
     "message": "We have identified the issue and are working on a fix.",
     "created_at": "2025-01-09T13:44:30.000000Z",
@@ -76,9 +84,8 @@ object with the following structure:
 
 ## Signature verification
 
-When a webhook fires, Cachet sends a `Signature` header with the request. Use this header to verify the data was not
-modified in transit. Cachet computes the signature by hashing the request body with the secret key. To verify it,
-compute the same hash and compare it to the value in the `Signature` header.
+Use the signing secret and the raw request body to verify the `Signature` header before processing an event.
+Parsing and re-encoding the JSON can change the bytes you verify.
 
 ### Verifying signatures
 
@@ -87,7 +94,7 @@ $configuredSigningSecret = 'your-signing-secret';
 
 $computedSignature = hash_hmac('sha256', $request->getContent(), $configuredSigningSecret);
 
-if ($computedSignature !== $request->header('Signature')) {
-    abort(500);
+if (! hash_equals($computedSignature, (string) $request->header('Signature'))) {
+    abort(403);
 }
 ```

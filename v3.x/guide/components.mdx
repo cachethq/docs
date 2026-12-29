@@ -1,73 +1,82 @@
 ---
 title: 'Components'
-description: 'Learn how to manage components in Cachet.'
+description: 'Group services, monitor availability, and control the status visitors see.'
 icon: 'traffic-light'
 ---
 
-In Cachet, a component represents any part of your system that can fail. Cachet displays components on your status
-page, and you can group them into component groups.
+Create a component for each service visitors need to check separately, such as Search or Email delivery.
+Open **Components** in the dashboard, give the service a name, and choose its current status. Use **Description**
+to explain what the service does. Turn off **Enabled** to remove it from the status page and stop monitoring it.
 
-For example, you may have an "Ingest" component that represents your ingestion service, or a "Database" component that
-represents your database service.
+## Monitoring a component
 
-To manage components, open **Components** in the dashboard.
+Set **Link** to the URL you want Cachet to check. Turn on **Enabled** and **Monitoring**, then save the component.
+Choose a URL that accepts a `GET` request without signing in. Visitors can also follow this link.
 
-A component has the following properties:
+<Frame caption="Turn on both switches under Availability.">
+    <img className="block dark:hidden" width="266" src="/v3.x/images/monitoring-light.png" alt="Availability settings with Enabled and Monitoring switched on." />
+    <img className="hidden dark:block" width="266" src="/v3.x/images/monitoring-dark.png" alt="Availability settings with Enabled and Monitoring switched on." />
+</Frame>
 
-- **Name**: The name of the component.
-- **Status**: The current status of the component.
-- **Description**: A brief description of the component.
-- **Link**: A link to the component, such as a URL to the service.
-- **Enabled**: Whether the component is enabled or not.
+To queue a check for every enabled, monitored component with a link, run:
+
+```bash
+php artisan cachet:check
+```
+
+For regular checks, schedule the command at the interval you need. Keep a [queue worker](/v3.x/installation#installing-cachet)
+running. Open the component's **Recent checks** table to see the status, response code, response time, and time of each check.
+
+<Frame caption="Read from the top for the latest result. Two successful checks followed the 503 response.">
+    <img className="block dark:hidden" src="/v3.x/images/checks-light.png" alt="Recent checks showing one major outage with HTTP 503 and two more recent operational results with HTTP 200." />
+    <img className="hidden dark:block" src="/v3.x/images/checks-dark.png" alt="Recent checks showing one major outage with HTTP 503 and two more recent operational results with HTTP 200." />
+</Frame>
+
+Checks normally update the component's saved status. During a linked maintenance window, Cachet still records
+the results but leaves the saved status alone.
 
 ## Managing components from the dashboard
 
 To update a component's status from the dashboard homepage, click its status button. You do not need to open the **Components** page.
 
-<Frame caption="Update component statuses">
-    <img className="block dark:hidden" src="/v3.x/images/component-dashboard-light.png" alt="Manage Components" />
-    <img className="hidden dark:block" src="/v3.x/images/component-dashboard-dark.png" alt="Manage Components" />
+<Frame caption="These buttons show the saved status. An incident can temporarily change what visitors see.">
+    <img className="block dark:hidden" src="/v3.x/images/component-dashboard-light.png" alt="Dashboard, Sign-in, API, and Help Center each have Operational selected." />
+    <img className="hidden dark:block" src="/v3.x/images/component-dashboard-dark.png" alt="Dashboard, Sign-in, API, and Help Center each have Operational selected." />
 </Frame>
 
-### Component statuses
+## Component statuses
 
-Components can have one of six statuses:
+Visitors normally see the saved status. During [scheduled maintenance](/v3.x/guide/schedules), Cachet uses the
+status you chose for the window instead. If an [incident](/v3.x/guide/incidents#incident-components) affects
+the same service, the most severe status wins. For example, **Major outage** takes priority over **Under maintenance**.
 
-- <Tooltip tip="Status ID: 1"><Icon icon="square-1"/></Tooltip> **Operational**: The component is working as expected.
-- <Tooltip tip="Status ID: 2"><Icon icon="square-2"/></Tooltip> **Performance Issues**: The component is experiencing performance issues.
-- <Tooltip tip="Status ID: 3"><Icon icon="square-3"/></Tooltip> **Partial Outage**: The component is experiencing partial outage.
-- <Tooltip tip="Status ID: 4"><Icon icon="square-4"/></Tooltip> **Major Outage**: The component is experiencing a major outage.
-- <Tooltip tip="Status ID: 5"><Icon icon="square-5"/></Tooltip> **Unknown**: The component status is unknown.
-- <Tooltip tip="Status ID: 6"><Icon icon="square-6"/></Tooltip> **Under Maintenance**: The component is undergoing maintenance. [Schedules](/v3.x/guide/schedules) can set this status automatically.
+| API value | Status | When to use it |
+| --- | --- | --- |
+| `1` | Operational | The service works as expected. |
+| `2` | Performance issues | The service works but responds slowly. |
+| `3` | Partial outage | Only some requests succeed. |
+| `4` | Major outage | The service is unavailable. |
+| `5` | Unknown | You can't confirm whether the service works. |
+| `6` | Under maintenance | Planned work affects the service. |
 
 ## Component groups
 
-Component groups organize related components. For example, a "Services" group can contain all of your service components.
-
-Cachet displays ungrouped components together beneath the component groups on your status page.
-
-A component group has the following properties:
-
-- **Name**: The name of the group.
-- **Visibility**: Whether the group is visible to users, guests, or always hidden.
-- **Collapsed**: How the group behaves on the status page (see [Collapse behavior](#collapse-behavior)).
-- **Order by**: How components within the group are ordered (see [Ordering strategies](#ordering-strategies)).
+Open **Component Groups** to group related services. For example, create an Email group for Incoming mail
+and Outgoing mail. Edit each component and choose **Email** under **Component group**. Ungrouped components
+appear below the groups on your status page.
 
 ### Group visibility
 
-Like other resources, each component group has a visibility setting that controls who can see it:
-
-- **Authenticated**: Only visible to authenticated dashboard users.
-- **Guest**: Visible to everyone, including guests.
-- **Hidden**: Never displayed on the status page.
+Under **Visible**, choose **Guests** for everyone, **Users** for signed-in users, or **Always hidden** to
+keep the group and its components off the status page.
 
 ### Collapse behavior
 
 You can control whether a group appears expanded or collapsed on your status page. Each group can be set to one of:
 
-- **Expanded**: The group is always expanded, showing all of its components.
-- **Collapsed**: The group is always collapsed.
-- **Collapsed unless a component is in an incident**: The group stays collapsed until one of its components is not operational. Cachet then expands it automatically.
+- **Always expanded**: Show all components by default.
+- **Always collapsed**: Start with the list closed.
+- **Collapsed unless ongoing incident**: Expand the group when a component isn't operational.
 
 ## Reordering components
 
@@ -81,14 +90,14 @@ To reorder components in the dashboard:
 You can also reorder components when editing a component group. This changes their order within that group.
 
 <Frame>
-    <img className="block dark:hidden" src="/v3.x/images/component-reordering-light.gif" alt="Reorder Components" />
-    <img className="hidden dark:block" src="/v3.x/images/component-reordering-dark.gif" alt="Reorder Components" />
+    <img className="block dark:hidden" src="/v3.x/images/component-reordering-light.gif" alt="Dragging API above Dashboard and selecting the checkmark to finish reordering." />
+    <img className="hidden dark:block" src="/v3.x/images/component-reordering-dark.gif" alt="Dragging API above Dashboard and selecting the checkmark to finish reordering." />
 </Frame>
 
 ### Ordering strategies
 
 By default, components follow the manual drag-and-drop order described above. Component groups can also order their
-components automatically. When editing a group, set "Order by" to one of:
+components automatically. When editing a group, set **Component group order** to one of:
 
 - **Manual**: Respect the manual drag-and-drop order.
 - **Name**: Order alphabetically by name.

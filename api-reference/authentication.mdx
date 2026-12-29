@@ -1,9 +1,9 @@
 ---
 title: 'Authentication'
-description: 'API keys, request headers, and authentication requirements.'
+description: 'Choose the permissions your integration needs and send an API key with each request.'
 ---
 
-Most `GET` requests are public by default. If **Require Authentication** is enabled in
+Most `GET` requests are public by default. If **Require authentication** is on in
 [API settings](/v3.x/configuration/cachet#api-access), read requests also require an API key.
 Subscriber endpoints always require authentication and the `subscribers.manage` ability for read requests.
 
@@ -11,16 +11,19 @@ Write requests require an API key with the matching resource ability.
 
 ## API token
 
-An [API key](/v3.x/configuration/api-keys) is a bearer token sent in the `Authorization` header.
-This example creates a component with an authenticated request:
+Create an [API key](/v3.x/configuration/api-keys) and store it in the `CACHET_API_KEY` environment variable.
+Send it as a bearer token in the `Authorization` header. Use `Accept: application/json` to request JSON errors.
+
+This example creates an operational component. It requires `components.manage`. Replace the example URL
+with your own before running it.
 
 ```shell
-curl https://v3.cachethq.io/api/components \
-	-H "Content-Type: application/json;" \
-	-H "Authorization: Bearer YOUR_KEY_HERE" \
-	-d '{
-		"name": "API",
-		"description": "An example description",
-		"status": 1
-	}'
+curl https://status.example.com/api/components \
+  -H "Authorization: Bearer $CACHET_API_KEY" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "API", "status": 1}'
 ```
+
+Check the [component status values](/v3.x/guide/components#component-statuses) before sending an update.
+For example, `1` means **Operational** for a component and **Investigating** for an [incident](/v3.x/guide/incidents#incident-statuses).

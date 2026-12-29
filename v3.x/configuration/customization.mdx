@@ -4,7 +4,7 @@ description: 'Add custom HTML, scripts, and CSS to your status page.'
 icon: 'palette'
 ---
 
-To add custom HTML and CSS to your status page, open **Settings**, then **Manage Customization** in the Cachet dashboard.
+Open **Settings → Manage Customization** in the dashboard to add HTML and CSS to your status page.
 
 ## Custom header HTML
 
@@ -35,18 +35,18 @@ Add CSS without `<style>` tags. Cachet wraps your CSS in those tags and appends 
 
 ### CSS variables
 
-Cachet's [accent colors](/v3.x/configuration/theme#accents) use
+Cachet's [accent colours](/v3.x/configuration/theme#accents) use
 [CSS variables](https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties).
 You can override these variables:
 
 | Variable              | Description                                                       |
 |-----------------------|-------------------------------------------------------------------|
-| `--accent`            | The main accent color used as the background for primary buttons. |
-| `--accent-content`    | An often darker primary hue used for text content.                |
-| `--accent-foreground` | The color of text content on top of an accented background.       |
-| `--accent-background` | The background color of the status page.                          |
+| `--accent`            | Background colour for primary buttons. |
+| `--accent-content`    | Accent colour for text. |
+| `--accent-foreground` | Text colour on an accented background. |
+| `--accent-background` | Background colour of the status page. |
 
-Cachet generates light and dark versions of the accent color. Override both versions when you set custom colors:
+Cachet generates light and dark versions of the accent colour. Override both versions when you set custom colours:
 
 ```css Custom CSS
 /* Light mode */
@@ -69,5 +69,5 @@ Cachet generates light and dark versions of the accent color. Override both vers
 ```
 
 <Warning>
-    Test your colors in both light and dark mode. Check that text, buttons, and links remain readable against their backgrounds.
+    Test your colours in both light and dark mode. Check that text, buttons, and links remain readable against their backgrounds.
 </Warning>

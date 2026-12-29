@@ -31,6 +31,8 @@
               {
                 "group": "Guide",
                 "pages": [
+                  "v3.x/guide/status-page",
+                  "v3.x/guide/dashboard",
                   "v3.x/guide/incidents",
                   "v3.x/guide/components",
                   "v3.x/guide/schedules",
@@ -39,7 +41,6 @@
                   "v3.x/guide/webhooks",
                   "v3.x/guide/mcp",
                   "v3.x/guide/users",
-                  "v3.x/guide/dashboard",
                   "v3.x/guide/status-badges"
                 ]
               },

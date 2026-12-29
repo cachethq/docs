@@ -1,11 +1,14 @@
 ---
 title: 'Rate limiting'
-description: 'Request limits, response headers, and configuration.'
+description: 'Check your remaining requests and handle rate limits.'
 ---
 
-The default API rate limit is 300 requests per minute per IP address.
+Cachet allows 300 API requests per minute by default. It counts requests by user ID when it can identify
+the user and by IP address otherwise.
 
-The `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` response headers report the limit, remaining requests, and reset time.
+Check `X-RateLimit-Limit` for the limit and `X-RateLimit-Remaining` for the number of requests left.
+If you receive `429 Too Many Requests`, wait the number of seconds in `Retry-After` before trying again.
+`X-RateLimit-Reset` gives the reset time as a Unix timestamp on the throttled response.
 
 <Tip>
     The `CACHET_API_RATE_LIMIT` environment variable overrides the default limit.

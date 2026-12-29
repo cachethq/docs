@@ -7,14 +7,14 @@ description: 'Import your Oh Dear data into Cachet.'
 Oh Dear monitors websites for downtime, broken links, and other issues. You can import its sites and incidents into
 Cachet to display them on your status page.
 
-To import your data, open **Oh Dear** in the integrations section of your Cachet dashboard.
+Open **Integrations → Oh Dear** in the dashboard.
 
 Enter your Oh Dear status page URL, such as `https://status.ohdear.app`.
 Cachet fetches the data from the `/json` endpoint.
 
-<Frame caption="Oh Dear dashboard">
-    <img className="block dark:hidden" src="/v3.x/images/oh-dear-light.png" alt="Oh Dear Dashboard" />
-    <img className="hidden dark:block" src="/v3.x/images/oh-dear-dark.png" alt="Oh Dear Dashboard" />
+<Frame caption="Enter the status page URL without /json. Cachet adds it for you.">
+    <img className="block dark:hidden" src="/v3.x/images/oh-dear-light.png" alt="Oh Dear import form with both site and incident imports enabled and no component group selected." />
+    <img className="hidden dark:block" src="/v3.x/images/oh-dear-dark.png" alt="Oh Dear import form with both site and incident imports enabled and no component group selected." />
 </Frame>
 
 <Tip>
@@ -23,7 +23,7 @@ Cachet fetches the data from the `/json` endpoint.
 
 ## Importing sites
 
-To import your Oh Dear sites as [components](/v3.x/guide/components), enable **Import Sites**. Then select a
+To import your Oh Dear sites as [components](/v3.x/guide/components), turn on **Import sites as components**. Then select a
 [component group](/v3.x/guide/components#component-groups) for all imported sites.
 
 You can also choose to create a new component group for the imported sites. If you do not select a component group, the
@@ -31,7 +31,7 @@ sites are imported as ungrouped.
 
 ## Importing incidents
 
-To import your Oh Dear incidents, enable **Import Incidents**. Cachet attempts to match Oh Dear's status codes to
+Turn on **Import incidents**. Cachet attempts to match Oh Dear's status codes to
 Cachet's incident types.
 
 <Note>

@@ -1,34 +1,39 @@
 ---
 title: 'Metrics'
-description: 'Learn how to manage metrics in Cachet.'
+description: 'Display measurements on your status page and send new points through the API.'
 icon: 'chart-line'
 ---
 
-Metrics track measurements on your status page, such as the number of users on your platform, requests per second,
-or teas brewed.
+Open **Metrics** in the dashboard to track a measurement over time. For example, name a metric **API response time**,
+set **Suffix** to `ms`, and use **Description** to explain which requests you measure.
 
-A metric consists of:
+## Configuring a chart
 
-- **Name**: The name of the metric, such as `Users Online`.
-- **Suffix**: The suffix of the metric, such as `users`.
-- **Description**: A description of the metric, such as `The number of users currently online`.
-- **Default View**: The time range to display, such as Last hour, Today, Week, or Month.
-- **Default Value**: The value to use for missing points, such as `0`.
-- **Display Chart**: Whether to plot the metric in a chart on the status page.
-- **Places**: The number of decimal places to display.
-- **Metric Type**: The type of calculation to perform on the metric, such as sum or average.
-- **Threshold**: The threshold determines when a new point should be created or the last point updated.
-- **Show when empty**: Whether Cachet displays the metric on your status page when it has no points. When disabled, the metric is hidden until it has data.
-- **Visible**: Whether the metric is visible to users, guests, or always hidden.
+- Choose **Sum** or **Average** under **Metric type**. Use **Places** to set the number of decimal places.
+- Set **Default view** to the time range visitors should see first. **Default value** fills gaps in the data.
+- Turn on **Display chart** and choose **Guests** under **Visible** for a public chart. Turn on **Show when empty**
+  to display the chart before you send the first point.
+
+If no charts appear, check that [Show metric charts](/v3.x/configuration/cachet#show-metric-charts) is on.
 
 ## Metric points
 
-A metric is made up of multiple points that you add over time. Each point consists of:
+Send a numeric `value` with an [API key](/v3.x/configuration/api-keys) that has `metric-points.manage`.
+Replace `7` with your metric ID. Include `timestamp` as a date and time or Unix timestamp if you recorded
+the value earlier. Otherwise, Cachet uses the current time.
 
-- **Value**: The value of the metric at this point in time.
-- **Timestamp**: The time the metric was recorded.
+```shell
+curl https://status.example.com/api/metrics/7/points \
+  -H "Authorization: Bearer $CACHET_API_KEY" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{"value": 125}'
+```
 
-For performance, if you create a metric point within the threshold of an existing point, Cachet updates the existing point with the new value.
+**Threshold** sets the interval in minutes for grouping readings. Within that interval, Cachet increments
+the latest point's `counter` and keeps its original `value`. For example, with a threshold of 5, a reading
+at 10:04 increments the counter for a point at 10:00. A reading at 10:05 creates a new point.
+Set the threshold to `0` to store each measurement separately.
 
 ## Reordering metrics
 

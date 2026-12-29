@@ -1,14 +1,13 @@
 ---
 title: 'Users'
-description: 'Learn how to manage users and access to your Cachet dashboard.'
+description: 'Add dashboard users, set their language, and protect accounts with two-factor authentication.'
 icon: 'user'
 ---
 
-Invite users to your Cachet dashboard to share incident and component management with your team.
+As an admin, open **Users** in the dashboard to add a team member. Enter their name and email address,
+then set and confirm a password. Turn on **Admin** only if they need to manage other users.
 
 ## User levels
-
-You may configure users with one of two levels of access:
 
 ### Admin
 
@@ -18,18 +17,22 @@ Admins can add and manage other users. They can change another user's access lev
 
 Users can view and manage resources such as components, incidents, and subscribers, but they cannot manage other users.
 
+## Dashboard language
+
+Edit a user and set **Preferred locale** to choose their dashboard language. With **System default**, Cachet
+uses a supported language from the user's browser. If none match, it uses the [status page language](/v3.x/configuration/cachet#language).
+Changing a user's preference doesn't change what visitors see.
+
 ## Two-factor authentication
 
-Users may secure their account with app-based two-factor authentication. Once a user enables it, Cachet asks them
-for a code from their authenticator app when they sign in and before sensitive actions.
+With two-factor authentication on, Cachet asks for a code from your authenticator app when you sign in
+and before sensitive actions.
 
 ### Enabling two-factor authentication
 
-To enable two-factor authentication, follow these steps:
-
 <Steps>
     <Step title="Open your profile">
-        Open your profile page in the Cachet dashboard.
+        Open **Edit Profile** from your dashboard user menu and start setting up two-factor authentication.
     </Step>
     <Step title="Add Cachet to your authenticator app">
         Scan the QR code with an authenticator app such as Google Authenticator, 1Password, or Authy. If you can't
@@ -51,9 +54,9 @@ To enable two-factor authentication, follow these steps:
 
 ### Resetting two-factor authentication
 
-Admins may reset two-factor authentication for a user who has lost access to their authenticator device. On the
-users table, click the reset action next to the user and confirm. The user can then sign in with their password
-and set up two-factor authentication again.
+If someone loses both their device and recovery codes, an admin can open **Users**, click **Reset two-factor authentication**
+next to their name, and confirm. This removes the old setup and recovery codes. The user can then sign in
+with their password and set up two-factor authentication again.
 
 ## Limitations
 

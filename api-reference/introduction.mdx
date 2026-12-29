@@ -1,6 +1,6 @@
 ---
 title: 'Introduction'
-description: 'Manage your status page with the Cachet v3 JSON API.'
+description: 'Check service status and manage your status page with the Cachet v3 API.'
 ---
 
 <Warning>
@@ -9,103 +9,95 @@ description: 'Manage your status page with the Cachet v3 JSON API.'
 
 ## JSON API
 
-The Cachet API reads and updates status page resources through HTTP requests. Responses use JSON.
+Append `/api` to your status page URL. For example, if visitors use `https://example.com/status`, send requests
+to `https://example.com/status/api`. Replace `https://status.example.com` in the examples with your status page URL.
+
+Start with a read-only request. If your installation requires [authentication](/api-reference/authentication),
+include your API key.
+
+```shell
+curl https://status.example.com/api/status -H "Accept: application/json"
+```
+
+```json
+{
+  "data": {
+    "status": "operational",
+    "message": "All systems are operational."
+  }
+}
+```
+
+Use `data.status` in your integration. Its values are `operational`, `partial_outage`, `major_outage`, and
+`under_maintenance`. Use `data.message` for display. See [how Cachet determines the overall status](/v3.x/guide/status-page#understanding-the-overall-status).
+
+To check whether the API itself responds, use `GET /api/ping`. It returns `{"data":"Pong!"}` even during a
+service outage. `GET /api/version` returns the installed version in `data.version`.
+
+## Example response
+
+`GET /api/incidents` returns a `data` array with [pagination links and metadata](/api-reference/pagination).
+Here's an excerpt from one incident:
+
+```json
+{
+  "id": "2",
+  "type": "incidents",
+  "attributes": {
+    "name": "Delayed email delivery",
+    "status": { "human": "Investigating", "value": 1 },
+    "occurred": {
+      "human": "34 minutes ago",
+      "string": "2024-10-27 08:31:59",
+      "timestamp": 1730017919
+    },
+    "published": { "human": null, "string": null, "timestamp": null }
+  }
+}
+```
+
+Use `timestamp` for comparisons. It's a Unix timestamp in seconds. When a date is unset, all three fields are
+`null`. For example, an incident can appear immediately without a scheduled publication date.
+
+## Updating resources
+
+Where the endpoint reference lists `PUT`, Cachet also accepts `PATCH` at the same URL. Both methods use
+the same validation rules and [permissions](/v3.x/configuration/api-keys#permissions). For example, to change
+the [status of a component](/v3.x/guide/components#component-statuses) to **Performance issues**:
+
+```http
+PATCH /api/components/123
+Authorization: Bearer YOUR_KEY_HERE
+Accept: application/json
+Content-Type: application/json
+
+{"status": 2}
+```
 
 ## Deleting resources
 
-Resource deletion endpoints accept a resource ID:
+To delete one resource, include its ID in the URL:
 
 ```http
 DELETE /api/components/123
 ```
 
-Component groups, components, incidents, incident templates, metrics, and schedules also support atomic bulk deletion
-with a comma-separated `ids` query parameter:
+To delete several component groups, components, incidents, incident templates, metrics, or schedules in one
+request, pass a comma-separated list of IDs:
 
 ```http
 DELETE /api/components?ids=123,456
 ```
 
-All requested IDs must be valid and exist before Cachet deletes anything. An unqualified collection `DELETE` is rejected,
-and `ids=all` is not supported. See the relevant endpoint reference for the required API-token ability.
+Cachet checks every ID before deleting anything. If any ID is invalid or missing, the entire request fails.
+You can't omit `ids` or pass `ids=all`. Your key needs the resource's [delete ability](/v3.x/configuration/api-keys#permissions).
 
-## Example response
+## Handling errors
 
-The incident list endpoint returns resources, pagination links, and metadata:
-
-```json
-{
-  "data": [
-    {
-      "id": "2",
-      "type": "incidents",
-      "attributes": {
-        "id": 2,
-        "guid": "3aad01a9-be10-422b-a90b-413c850cf89b",
-        "name": "Documentation Performance Degradation",
-        "message": "We're investigating an issue with our documentation causing the site to be slow.",
-        "component_id": null,
-        "visible": 1,
-        "stickied": false,
-        "notifications": 0,
-        "status": {
-          "human": "Investigating",
-          "value": 1
-        },
-        "occurred": {
-          "human": "34 minutes ago",
-          "string": "2024-10-27 08:31:59"
-        },
-        "created": {
-          "human": "34 minutes ago",
-          "string": "2024-10-27 08:31:59"
-        },
-        "updated": {
-          "human": "34 minutes ago",
-          "string": "2024-10-27 08:31:59"
-        }
-      }
-    },
-    {
-      "id": "1",
-      "type": "incidents",
-      "attributes": {
-        "id": 1,
-        "guid": "105d8c6d-9d21-4afd-a8d9-8c49f1fd1fbc",
-        "name": "DNS Provider Outage",
-        "message": "We're investigating an issue with our DNS provider causing the site to be offline.",
-        "component_id": null,
-        "visible": 1,
-        "stickied": false,
-        "notifications": 0,
-        "status": {
-          "human": "Fixed",
-          "value": 4
-        },
-        "occurred": {
-          "human": "1 day ago",
-          "string": "2024-10-26 09:01:59"
-        },
-        "created": {
-          "human": "1 day ago",
-          "string": "2024-10-26 09:01:59"
-        },
-        "updated": {
-          "human": "1 day ago",
-          "string": "2024-10-26 09:01:59"
-        }
-      }
-    }
-  ],
-  "links": {
-    "first": "https://v3.cachethq.io/api/incidents?page=1"
-  },
-  "meta": {
-    "current_page": 1,
-    "from": 1,
-    "path": "https://v3.cachethq.io/api/incidents",
-    "per_page": 15,
-    "to": 2
-  }
-}
-```
+| Response | What to check |
+| --- | --- |
+| `401 Unauthorized` | Supply a valid bearer token. Check whether it expired or was revoked. |
+| `403 Forbidden` | Check the key's permissions for this resource and action. |
+| `404 Not Found` | Check the URL, resource ID, and visibility. If `/api/ping` also returns `404`, check [Enable API](/v3.x/configuration/cachet#api-access). |
+| `422 Unprocessable Content` | Read the field messages in `errors` and correct the request before retrying. |
+| `429 Too Many Requests` | Wait for the [rate limit](/api-reference/rate-limiting) to reset. |
