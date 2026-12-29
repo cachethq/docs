@@ -2,6 +2,13 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Cachet",
+  "description": "Install and manage a self-hosted Cachet status page. The guides cover Cachet v3.x and v2.x separately. The OpenAPI reference covers v3.x only.",
+  "markdown": {
+    "instructions": [
+      "Match the installation and configuration guides to the user's Cachet version: /docs/v3.x/ or /docs/v2.x/. The API reference under /docs/api-reference/ is for v3.x only. For v2.x API requests, use https://github.com/cachethq/docs/tree/2.x/api.",
+      "If search is unavailable, find the matching version's Markdown pages in https://cachethq.io/docs/llms.txt."
+    ]
+  },
   "colors": {
     "primary": "#04C147",
     "light": "#04C147",
@@ -12,6 +19,8 @@
     "versions": [
       {
         "version": "v3.x",
+        "default": true,
+        "basePath": "v3.x",
         "anchors": [
           {
             "anchor": "Documentation",
@@ -82,7 +91,7 @@
             "icon": "heart"
           },
           {
-            "anchor": "API Reference",
+            "anchor": "v3.x API Reference",
             "openapi": {
               "source": "/api-reference/openapi.json",
               "directory": "api-reference"
@@ -105,6 +114,7 @@
       },
       {
         "version": "v2.x",
+        "basePath": "v2.x",
         "anchors": [
           {
             "anchor": "Documentation",
@@ -117,6 +127,7 @@
                   "v2.x/component-statuses",
                   "v2.x/incident-statuses",
                   "v2.x/client-libraries",
+                  "v2.x/integrations",
                   "v2.x/faq"
                 ]
               },
@@ -156,11 +167,8 @@
             "icon": "newspaper"
           },
           {
-            "anchor": "API Reference",
-            "openapi": {
-              "source": "/api-reference/openapi.json",
-              "directory": "api-reference"
-            },
+            "anchor": "v2.x API Reference",
+            "href": "https://github.com/cachethq/docs/tree/2.x/api",
             "icon": "square-terminal"
           }
         ]
@@ -265,6 +273,7 @@
   "contextual": {
     "options": [
       "copy",
+      "download-spec",
       "chatgpt",
       "claude",
       "cursor",

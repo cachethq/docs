@@ -104,7 +104,9 @@ To migrate from Cachet v2.x, read the [migration guide](/v3.x/migration-guide) f
                 ```
 
                 <Note>
-                    Cachet queues all subscriber emails. The default `sync` queue connection delivers them during the request. For production, use a dedicated queue worker. See the [Laravel queue documentation](https://laravel.com/docs/queues) to run workers with a process supervisor.
+                    Cachet uses the `database` queue by default. Keep the worker running to send confirmation emails and incident updates. In production, use a [process supervisor](https://laravel.com/docs/queues#supervisor-configuration) to restart the worker if it stops.
+
+                    For local development, you can set `QUEUE_CONNECTION=sync` in `.env` to send emails during the request without a worker.
                 </Note>
             </Step>
         </Steps>
