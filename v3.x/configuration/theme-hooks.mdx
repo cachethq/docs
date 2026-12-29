@@ -90,8 +90,23 @@ The subscribe component exposes `data-state="form"`, `subscribed`, `unsubscribed
 
 ## Render hooks
 
-Render hooks insert custom HTML without overriding Cachet views. This example registers a hook in an application
-service provider's `boot` method:
+Render hooks let you insert HTML at specific points on the public status page without overriding Cachet's Blade views.
+Choose a `RenderHook` constant for the position and pass a closure that returns the content. Cachet calls the closure
+when it renders that position, so you can register a hook once even if it appears several times on a page.
+
+### Add a notice below the status summary
+
+In demo mode, Cachet Core uses `STATUS_PAGE_STATUS_SUMMARY_AFTER` to display the `cachet::components.demo-callout`
+view below the status summary. To put your own notice in the same position, create a Blade view in your Laravel application:
+
+```blade resources/views/status/notice.blade.php
+<aside>
+    <p>Seeing an issue we haven't listed? <a href="https://example.com/support">Contact support</a>.</p>
+</aside>
+```
+
+Register the view in the `boot` method of your application's `AppServiceProvider`. If you already have a `boot`
+method, add the registration to it and import `CachetView` and `RenderHook`.
 
 ```php app/Providers/AppServiceProvider.php
 <?php
@@ -100,7 +115,6 @@ namespace App\Providers;
 
 use Cachet\Facades\CachetView;
 use Cachet\View\RenderHook;
-use Illuminate\Contracts\View\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -108,15 +122,22 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         CachetView::registerRenderHook(
-            RenderHook::STATUS_PAGE_BANNER,
-            fn (): View => view('status.banner'),
+            RenderHook::STATUS_PAGE_STATUS_SUMMARY_AFTER,
+            static fn (): string => view('status.notice')->render(),
         );
     }
 }
 ```
 
-The callback can return a string, an `Htmlable` object, or a view.
-Cachet renders hook output as HTML. Untrusted data needs escaping before the callback returns it.
+Unlike Core's demo callout, this notice appears even when demo mode is off. To show it only in demo mode,
+wrap the registration in `if (\Cachet\Cachet::demoMode()) { ... }`. To move it just below the header instead,
+change the constant to `RenderHook::STATUS_PAGE_BANNER`.
+
+The callback can return a view, a stringable `Htmlable` object, or an HTML string as shown above. Cachet inserts the result as HTML without
+escaping it. Use Blade's `{{ $message }}` syntax to escape dynamic text in your view.
+
+If you register several callbacks at the same position, Cachet renders them in registration order. Adding a callback
+doesn't replace an existing one, so in demo mode you'll see both notices.
 
 ### Available render hooks
 
@@ -135,6 +156,12 @@ Cachet renders hook output as HTML. Untrusted data needs escaping before the cal
 | `STATUS_PAGE_COMPONENT_GROUPS_AFTER` | After each component group |
 | `STATUS_PAGE_COMPONENTS_BEFORE` | Before each component |
 | `STATUS_PAGE_COMPONENTS_AFTER` | After each component |
+| `STATUS_PAGE_SYSTEM_STATUS_BEFORE` | Before the entire System Status section |
+| `STATUS_PAGE_SYSTEM_STATUS_AFTER` | After the entire System Status section |
+| `STATUS_PAGE_SYSTEM_STATUS_GROUP_BEFORE` | Before each group in System Status |
+| `STATUS_PAGE_SYSTEM_STATUS_GROUP_AFTER` | After each group in System Status |
+| `STATUS_PAGE_SYSTEM_STATUS_COMPONENT_BEFORE` | Before each grouped or ungrouped component in System Status |
+| `STATUS_PAGE_SYSTEM_STATUS_COMPONENT_AFTER` | After each grouped or ungrouped component in System Status |
 | `STATUS_PAGE_METRICS_BEFORE` | Before the metrics list |
 | `STATUS_PAGE_METRICS_AFTER` | After the metrics list |
 | `STATUS_PAGE_SCHEDULES_BEFORE` | Before each scheduled maintenance item |
@@ -149,12 +176,16 @@ Cachet renders hook output as HTML. Untrusted data needs escaping before the cal
 | `STATUS_PAGE_UNSUBSCRIBE_AFTER` | After unsubscribe confirmation content |
 | `FOOTER` | At the end of the footer content |
 
-Item-level hooks can run more than once on a page. Component, component-group, and schedule hooks insert content next to list items.
-Visible content at these positions requires a valid `<li>` element.
+### Choose the right position
+
+When System Status is enabled, it replaces the standard component list. Use `STATUS_PAGE_SYSTEM_STATUS_BEFORE`
+to introduce the whole section, or `STATUS_PAGE_SYSTEM_STATUS_COMPONENT_BEFORE` to add content above every row.
+The standard component list, component groups and scheduled maintenance lists use `<li>` elements, so wrap visible
+content in an `<li>` at those item hooks. System Status rows use `<div>` elements instead.
 
 Render hooks for optional sections run only when Cachet renders that section. For example, metrics hooks are unavailable
-when metric graphs are disabled. Registering `FOOTER` creates the footer boundary even when Cachet's built-in support
-and timezone content are disabled.
+when metric graphs are disabled. If a `FOOTER` callback returns non-empty content, Cachet displays the footer even
+when the built-in support and timezone content are disabled.
 
 ## Compatibility
 
