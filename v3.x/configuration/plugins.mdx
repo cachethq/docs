@@ -1,48 +1,178 @@
 ---
-title: 'Dashboard plugins'
+title: 'Plugins'
 icon: 'code'
-description: 'Define dashboards, widgets and resources. Opt into public status page views or sign-in methods separately.'
+description: 'Build and test a Cachet plugin for the dashboard, public status page or sign-in screen.'
 ---
 
 <Warning>
-    Draft: the unpublished `cachethq/plugin` package can validate definitions in standalone PHP.
-    Current Core releases do not load them. Configuration, routes, Blade components and login behaviour below
-    describe the planned host integration. For public pages today, use [theme hooks](/v3.x/configuration/theme-hooks).
+    **Plugins are in development.** You can build and test plugin definitions today. The API may change before
+    its first stable release. The Settings page, commands and host integration below require the development
+    version of Core with plugin support. They are not available in current releases.
+    To customize a public status page today, use [theme hooks](/v3.x/configuration/theme-hooks).
 </Warning>
 
-Dashboard plugins describe what to show and which actions a user can take. Core owns navigation, layout and
-authenticated routes. Adding a dashboard page never publishes a view or enables a guest login method.
+The [plugin package](https://github.com/cachethq/plugin) lets you describe dashboard pages, widgets and resources
+in PHP. Public status page views and sign-in methods are separate capabilities. Adding a dashboard page never
+publishes a view or enables a sign-in method.
 
-## Register a plugin in Core (planned)
+**Optional plugins** appear in **Settings → Plugins** after discovery. An administrator decides whether to
+enable them. **Host-managed plugins** are part of the application. Cachet shows their status and capabilities
+without an enable or disable button. Neither kind requires an entry in `config/cachet.php`.
 
-Install the package with Composer and follow its setup instructions. Only install packages you trust:
-their PHP code runs with the same access as your application.
+## Run the example plugin
 
-Add the plugin class to `dashboard_plugins`. For example, the [Prometheus integration](/v3.x/integrations/prometheus)
-registers its settings page like this:
+Use PHP 8.4 or later in the PHP 8 series and Composer. You don't need a Cachet installation or a Prometheus server.
+
+```bash
+git clone https://github.com/cachethq/plugin.git
+cd plugin
+composer install
+composer demo
+composer test
+```
+
+The [Prometheus example](https://github.com/cachethq/plugin/tree/main/examples/Prometheus) creates a rule in memory,
+enables it and previews two alerts. The production alert matches. The staging alert does not. The demo prints
+the results in your terminal. It never receives live webhooks or publishes incidents.
+
+## Manage optional plugins
+
+Only install packages you trust. Their PHP code runs with the same access as the host application, even
+when the plugin is disabled. Cachet controls its own entry points. A plugin must guard its other work.
+
+1. Install the package with Composer. Follow its setup instructions and run `php artisan migrate` if required.
+2. Open **Settings → Plugins** as an administrator. Check the plugin ID and its allowed capabilities.
+3. Select **Enable** and confirm. If Cachet reports a blocker, check the package version, migrations,
+   configuration and application logs. Enabling a plugin never runs migrations.
+4. Reload the dashboard to see new navigation items. Each user still needs the relevant permissions.
+
+The same controls are available in Artisan. Replace `acme-monitoring` with the ID from the list:
+
+```bash
+php artisan cachet:plugins
+php artisan cachet:plugin:enable acme-monitoring
+php artisan cachet:plugin:disable acme-monitoring
+```
+
+Disabling stops new work through guarded entry points. It preserves settings, history and account links.
+To disable a sign-in plugin, first complete a local administrator sign-in, including MFA. Cachet checks for
+that login within the last 15 minutes and rechecks the account. Web and CLI processes need a shared cache.
+
+### Upgrade or remove a plugin
+
+Stop incoming deliveries and disable the plugin **before** changing its registration or removing its code.
+Drain the queue while the job classes still exist. Work already in progress may finish.
+
+- To upgrade, update the package, apply migrations, rebuild cached configuration and routes, restart workers
+  and enable the plugin again. A changed registration requires fresh activation.
+- To uninstall, remove any configuration overrides and the Composer package, rebuild caches and restart
+  workers. Cachet does not drop plugin tables. Follow the package’s retention instructions.
+
+## Choose how to register a plugin
+
+| Capability | Declaration | What it allows |
+| --- | --- | --- |
+| `dashboard` | A `DashboardPlugin` class | Authenticated pages, widgets, forms and resources |
+| `status_page` | A `StatusPagePlugin` class | Public views at render hooks |
+| `authentication` | An `AuthenticationPlugin` class | Guest sign-in methods and account links |
+| `operations` | `true` | Guarded webhooks, commands, scheduled tasks, jobs and listeners |
+
+Omit capabilities you don't need. Cachet resolves classes through Laravel’s container. Every class must
+return the registered ID. An optional `check` entry names an invokable class that returns `true` when
+dependencies and tables are ready. Keep that check read-only and safe to call before migrations.
+
+### Let Composer discover an optional plugin
+
+In the plugin package, add a list to Laravel’s package metadata. The service provider registers resources;
+`cachet-plugins` describes what administrators may activate.
+
+```json composer.json
+{
+  "extra": {
+    "laravel": {
+      "providers": ["Acme\\Monitoring\\MonitoringServiceProvider"],
+      "cachet-plugins": [
+        {
+          "id": "acme-monitoring",
+          "dashboard": "Acme\\Monitoring\\MonitoringPlugin",
+          "operations": true
+        }
+      ]
+    }
+  }
+}
+```
+
+Cachet uses Laravel’s package manifest and respects `dont-discover`. If a package is missing from the list,
+check discovery settings and run `php artisan package:discover`. Duplicate discovered IDs block activation.
+
+### Register an always-active plugin in the host
+
+For functionality the application requires, register the plugin in the host service provider’s `boot` method:
+
+```php
+public function boot(\Cachet\Plugins\PluginRegistry $plugins): void
+{
+    $plugins->always('acme-monitoring', [
+        'dashboard' => \Acme\Monitoring\MonitoringPlugin::class,
+        'operations' => true,
+    ], generation: 'v1');
+}
+```
+
+Use the same generation on every worker. Change it when restoring a removed capability so old jobs and
+sessions cannot resume. A failed check leaves the plugin unavailable. Only the host can change this registration.
+
+### Override an optional declaration
+
+Use `config/cachet.php` to register an optional plugin manually or restrict what discovery offers. For example,
+this allows the dashboard but removes operations. The entry replaces the whole discovered declaration.
+Host registrations take precedence over both.
 
 ```php config/cachet.php
-'dashboard_plugins' => [
-    \Cachet\Prometheus\PrometheusPlugin::class,
+'plugins' => [
+    'acme-monitoring' => ['dashboard' => \Acme\Monitoring\MonitoringPlugin::class],
 ],
 ```
 
-Use class names so Laravel can cache your configuration. Cachet resolves each class through Laravel’s service
-container and registers the plugins in list order on the Cachet dashboard only. An empty or missing list adds no plugins.
+## Guard plugin work
 
-After changing the list, rebuild any configuration and route caches you use.
-Remove a plugin from the list and rebuild those caches **before** uninstalling its package. A missing class,
-an invalid plugin or a duplicate plugin ID can prevent the dashboard from loading.
+Register views, translations, commands and routes in your Laravel service provider even when the plugin is off.
+Respect `cachet.run_migrations` when loading migrations. Register schedules only when `cachet.register_schedules`
+allows them. Test the current state again when work begins, including manual command invocation.
 
-<Note>
-    Removing a dashboard plugin hides its dashboard features. Its Laravel service provider can still register
-    webhook routes, scheduled tasks and other services. Follow the package’s instructions to stop those separately.
-</Note>
+```php
+use Cachet\Plugins\Operations\EnsureOperationsEnabled;
+use Cachet\Plugins\Operations\OperationsScheduleEnabled;
+
+Route::post('monitoring/alerts', AlertController::class)
+    ->middleware(EnsureOperationsEnabled::class.':acme-monitoring');
+
+$schedule->command('monitoring:prune')->daily()->withoutOverlapping()
+    ->when(new OperationsScheduleEnabled('acme-monitoring'));
+```
+
+The webhook middleware returns 404 while disabled. Authenticate each enabled delivery separately.
+For commands and listeners, inject `Cachet\Plugin\PluginState` and call `isEnabled()` with the plugin ID and
+`Cachet\Plugin\Capability::Operations`. For queued work, capture the activation **before** dispatch:
+
+```php
+use Cachet\Plugin\Capability;
+use Cachet\Plugins\Operations\SkipStaleActivation;
+
+$activation = $state->activationId('acme-monitoring', Capability::Operations);
+if ($activation !== null) {
+    ProcessAlert::dispatch($alertId)->through([new SkipStaleActivation('acme-monitoring', $activation)]);
+}
+```
+
+The middleware discards work from a previous activation, even after re-enabling. Recheck the activation before
+irreversible effects in long-running jobs. An activation ID is not a credential or a user permission.
 
 ## Build against the plugin package
 
-The contracts need only PHP 8.4 or later in the PHP 8 series. To try a local checkout before publication,
-run these commands in your integration package with `cachethq/plugin` checked out alongside it as `../plugin`:
+The contracts have no runtime dependency on Laravel, Filament or Cachet Core. With the checkout from the
+example at `../plugin`, run these commands from your own integration’s Composer project:
 
 ```bash
 composer config repositories.cachet-plugin path ../plugin
@@ -95,7 +225,7 @@ Return the same definitions for every user. Do not read request or database stat
 Register your views and translations in your Laravel service provider. Set `monitoring::dashboard.title`
 to `Monitoring` in the English translation file. Use a Laravel view composer to load rule data when the page renders.
 
-## Submit an action (planned)
+## Submit an action
 
 Cachet passes an `$actions` map of generated URLs to the view. Render only the page content. Use standard
 Blade forms and the supplied URLs so your plugin works when the host changes the dashboard path.
@@ -112,7 +242,7 @@ Cachet resolves `PreviewRule` through Laravel’s container and calls its `__inv
 `Illuminate\Http\Request`. Validate the input, check access to any records and return a redirect or JSON response.
 Omit `actions` for a read-only page.
 
-## Control access (planned)
+## Control access
 
 Define the `manage-monitoring` ability with Laravel’s Gate. Cachet checks the page ability and the host’s
 feature restrictions for `acme-monitoring` before showing the navigation item, rendering the page or dispatching
@@ -215,7 +345,7 @@ restriction: here a viewer can see health, but only someone with both abilities 
 there is no plugin page to inherit one from. For a widget-only plugin, implement `HasHomeWidgets` and return
 `[]` from `pages()`. Home widget IDs must be unique within the plugin. They do not create routes.
 
-Core will append home widgets after the built-ins in plugin order, then declaration order. It must check
+Core appends home widgets after the built-ins in plugin order, then declaration order. It checks
 dashboard access, the plugin feature and applicable abilities **before** loading widget data. Always authorize
 sensitive actions in their handlers, even if the widget is hidden.
 
@@ -240,14 +370,13 @@ Give a transient form a dedicated action. The package rejects an action shared b
 a persistent form, toggle or reorder operation. In the example, `$page->isTransientAction('preview')` is
 `true` even before the host receives any form data. Unknown actions throw `InvalidArgumentException`.
 
-Core must look up the registered route action first. For a transient action, require JSON and return JSON errors
-without flashing input, even if the form ID is missing or wrong. For a submitted form ID, reject a `null` result
-from `$page->formForAction($action, $formId)`: the form is unknown or belongs to a different action. Never log,
-persist or flash a raw webhook payload in the handler.
+Core looks up the registered route action first. For transient actions it requires JSON and returns validation
+errors without flashing input, even if the form ID is missing or wrong. Return JSON from the handler.
+Never log, persist or flash a raw webhook payload.
 
-### Supply data at render time (planned)
+### Supply data at render time
 
-Use a view composer to supply only authorized rows, values and select options. The proposed Blade components
+Use a view composer to supply only authorized rows, values and select options. The Blade components
 take the definitions above as `$resource->editor` and `$resource->table`:
 
 ```blade prometheus::rules
@@ -295,10 +424,8 @@ final class Notices implements StatusPagePlugin
 Use `Banner` for a notice below navigation or `Footer` for footer content. Item hooks can run several times.
 Optional sections may never render. Escape dynamic text with Blade because the hook inserts HTML.
 
-Leave `scopes` empty for Core’s current templates. The host must translate an empty list to an unscoped
-registration (`null`). Named scopes apply only when a renderer supplies matching names. Register one callback
-per extension across its scopes. Core runs unscoped callbacks first, then matched scopes, calling the same
-callback only once per render. Keep registration order within each scope.
+Leave `scopes` empty for Core’s current templates. Named scopes apply only when a renderer supplies matching
+names. Core runs unscoped callbacks first, then matched scopes, calling each extension only once per render.
 
 ## Offer sign-in separately
 
@@ -367,11 +494,14 @@ Return `new IdentityLink(id: 'link:1', userId: '0042')` for an active link, usin
 string IDs. Return `null` for a missing, revoked or replaced link. Issue a fresh link ID on every relink,
 even when linking the same user again.
 
-Core must protect guest routes, check the selected method is enabled and match the verified connection to it.
-It uses the registered plugin’s `links()` resolver and keeps the plugin, connection, link and user IDs server-side.
-Before completing MFA and on protected requests it must recheck the method, the original link and user IDs,
-and dashboard access. Deny access if the lookup fails. Core owns MFA, recovery and sessions. Never fall back
-to a password automatically. With no authentication plugins, local login stays unchanged.
+Register `login/plugins/{plugin}/{connection}/callback` relative to the dashboard URL with the identity provider.
+Use the exact callback URL passed to `start()`. Core limits the browser’s pending attempt to five minutes and
+claims it once. Your handler must still verify protocol state, PKCE or RelayState as appropriate. Cross-site POST
+callbacks require session cookies that the browser sends with that POST.
+
+Core checks the selected method and verified connection. Before completing MFA and on protected dashboard
+requests, it rechecks the activation, method, original link and user IDs, and dashboard access. A failed lookup
+ends access. Core owns MFA, recovery and sessions. Local sign-in remains independent.
 
 ## Test compatibility
 
@@ -391,5 +521,5 @@ Each result uses the plugin ID and then the page, widget, extension or method ID
 Keep both IDs when dispatching requests and looking up identity links. Empty lists return empty maps. Invalid definitions
 raise `InvalidArgumentException`. Never take a handler class from a request.
 
-Once Core supports registration, test direct POSTs with missing and mismatched form IDs, denied widget data
-loads and revocation during MFA and active sessions. Keep these checks independent of HTML structure and CSS.
+In the host, test direct POSTs with missing and mismatched form IDs, denied widget data loads, revocation during
+MFA and active sessions, and jobs queued before a disable and re-enable cycle.

@@ -5,7 +5,7 @@ description: 'Use Alertmanager webhooks to open and resolve Cachet incidents.'
 ---
 
 <Warning>
-    Draft: the Prometheus package and dashboard plugin API are proposed features. These instructions do not work with current releases.
+    The Prometheus integration and plugin registration in Cachet are in development. These instructions do not work with current releases.
 </Warning>
 
 The Prometheus integration receives webhooks from Alertmanager. Cachet does not need a direct connection to your
@@ -22,14 +22,8 @@ composer require cachethq/prometheus
 php artisan migrate
 ```
 
-Add the plugin to the [dashboard plugins](/v3.x/configuration/dashboard-plugins) list in `config/cachet.php`.
-Keep any existing entries.
-
-```php config/cachet.php
-'dashboard_plugins' => [
-    \Cachet\Prometheus\PrometheusPlugin::class,
-],
-```
+Open **Settings → [Plugins](/v3.x/configuration/plugins)**. Check that the integration lists **Dashboard** and
+**Operations**, then enable it. A discovered plugin needs no entry in `config/cachet.php`.
 
 Generate a dedicated random bearer token. Set `CACHET_PROMETHEUS_ALERTMANAGER_TOKEN` to that value on the Cachet server
 and `CACHET_PROMETHEUS_ALERTMANAGER_ENABLED` to `true`. Store the same token in a file readable by Alertmanager,
