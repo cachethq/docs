@@ -55,18 +55,37 @@ php artisan cachet:plugin:disable acme-monitoring
 ```
 
 Disabling stops new work through guarded entry points. It preserves settings, history and account links.
-To disable a sign-in plugin, first complete a local administrator sign-in, including MFA. Cachet checks for
-that login within the last 15 minutes and rechecks the account. Web and CLI processes need a shared cache.
+Before disabling or replacing a sign-in plugin, sign in as an administrator on Cachet’s local login page
+and complete any MFA challenge. Cachet checks for that login within the last 15 minutes and rechecks the
+account. A login through another application or an authentication plugin does not count. Web and CLI
+processes need a shared cache.
+
+### Synchronize a deployment
+
+After migrations and rebuilding configuration, run this once from the new release before sending traffic
+to it or restarting workers:
+
+```bash
+php artisan cachet:plugins:sync
+```
+
+This command activates host-managed plugins, preserves unchanged registrations and disables changed or
+removed optional registrations. When a plugin returns to optional management, an administrator must enable
+it again. Jobs and sign-in sessions from the old activation cannot resume.
+
+Cachet records the changes together. If a host check fails or recovery access is missing, the command fails
+and rolls back the changes. Keep the previous release serving traffic, resolve the blocker and run the command
+again. Reading state from an older worker never changes a newer release’s activation.
 
 ### Upgrade or remove a plugin
 
 Stop incoming deliveries and disable the plugin **before** changing its registration or removing its code.
 Drain the queue while the job classes still exist. Work already in progress may finish.
 
-- To upgrade, update the package, apply migrations, rebuild cached configuration and routes, restart workers
-  and enable the plugin again. A changed registration requires fresh activation.
-- To uninstall, remove any configuration overrides and the Composer package, rebuild caches and restart
-  workers. Cachet does not drop plugin tables. Follow the package’s retention instructions.
+- To upgrade, update the package, apply migrations, rebuild cached configuration and routes, synchronize
+  plugins, restart workers and enable the optional plugin again.
+- To uninstall, remove any configuration overrides and the Composer package, rebuild caches, synchronize
+  plugins and restart workers. Cachet does not drop plugin tables. Follow the package’s retention instructions.
 
 ## Choose how to register a plugin
 
@@ -120,8 +139,9 @@ public function boot(\Cachet\Plugins\PluginRegistry $plugins): void
 }
 ```
 
-Use the same generation on every worker. Change it when restoring a removed capability so old jobs and
-sessions cannot resume. A failed check leaves the plugin unavailable. Only the host can change this registration.
+Run `php artisan cachet:plugins:sync` during deployment. No administrator approval is needed to enable
+the host plugin. Use the same generation on every worker. Change it to invalidate existing jobs and
+sessions even when the capabilities stay the same. Only the host can change this registration.
 
 ### Override an optional declaration
 
@@ -152,7 +172,8 @@ $schedule->command('monitoring:prune')->daily()->withoutOverlapping()
     ->when(new OperationsScheduleEnabled('acme-monitoring'));
 ```
 
-The webhook middleware returns 404 while disabled. Authenticate each enabled delivery separately.
+The webhook middleware returns 404 while disabled and 503 when state cannot be verified. Authenticate
+each enabled delivery separately. Scheduled tasks skip the tick if state is unavailable.
 For commands and listeners, inject `Cachet\Plugin\PluginState` and call `isEnabled()` with the plugin ID and
 `Cachet\Plugin\Capability::Operations`. For queued work, capture the activation **before** dispatch:
 
@@ -166,7 +187,9 @@ if ($activation !== null) {
 }
 ```
 
-The middleware discards work from a previous activation, even after re-enabling. Recheck the activation before
+The middleware discards work from a previous activation, even after re-enabling. If storage is unavailable,
+`isEnabled()` returns `false`, but `activationId()` throws `Cachet\Plugin\PluginStateUnavailable`. Let the
+exception reach Laravel so the worker can retry according to its retry policy. Recheck the activation before
 irreversible effects in long-running jobs. An activation ID is not a credential or a user permission.
 
 ## Build against the plugin package
@@ -175,11 +198,13 @@ The contracts have no runtime dependency on Laravel, Filament or Cachet Core. Wi
 example at `../plugin`, run these commands from your own integration’s Composer project:
 
 ```bash
-composer config repositories.cachet-plugin path ../plugin
-composer require cachethq/plugin:dev-main
+composer config repositories.cachet-plugin '{"type":"path","url":"../plugin","options":{"versions":{"cachethq/plugin":"0.1.0"}}}'
+composer require 'cachethq/plugin:^0.1.0'
 ```
 
-Use a released version constraint before distributing your plugin. Declare any Laravel components separately.
+The local version override is for development before publication. Configure it in the root application
+when testing with Core. Composer ignores repositories in dependencies. Once the package is available on
+Packagist, omit the first command. Declare any Laravel components separately.
 Composer checks package constraints, so also document the minimum Core version that supports your features.
 
 Implement `Cachet\Plugin\DashboardPlugin`. The following example adds **Integrations → Monitoring**.
