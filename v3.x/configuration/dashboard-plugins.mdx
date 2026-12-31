@@ -1,17 +1,19 @@
 ---
 title: 'Dashboard plugins'
 icon: 'code'
-description: 'Add pages and actions to the dashboard using Cachet’s plugin API.'
+description: 'Define dashboards, widgets and resources. Opt into public status page views or sign-in methods separately.'
 ---
 
 <Warning>
-    Draft: `cachethq/plugin` and dashboard plugin registration are proposed. These instructions do not work with current releases.
+    Draft: the unpublished `cachethq/plugin` package can validate definitions in standalone PHP.
+    Current Core releases do not load them. Configuration, routes, Blade components and login behaviour below
+    describe the planned host integration. For public pages today, use [theme hooks](/v3.x/configuration/theme-hooks).
 </Warning>
 
-Dashboard plugins describe what to show and which actions a user can take. Cachet supplies the navigation,
-page layout and authenticated routes. To extend the public status page, use [theme hooks](/v3.x/configuration/theme-hooks).
+Dashboard plugins describe what to show and which actions a user can take. Core owns navigation, layout and
+authenticated routes. Adding a dashboard page never publishes a view or enables a guest login method.
 
-## Register a plugin
+## Register a plugin in Core (planned)
 
 Install the package with Composer and follow its setup instructions. Only install packages you trust:
 their PHP code runs with the same access as your application.
@@ -39,16 +41,16 @@ an invalid plugin or a duplicate plugin ID can prevent the dashboard from loadin
 
 ## Build against the plugin package
 
-If you are writing a plugin, require `cachethq/plugin` in your package. If you are installing a plugin,
-Composer handles this dependency for you.
+The contracts need only PHP 8.4 or later in the PHP 8 series. To try a local checkout before publication,
+run these commands in your integration package with `cachethq/plugin` checked out alongside it as `../plugin`:
 
 ```bash
-composer require cachethq/plugin:^1.0
+composer config repositories.cachet-plugin path ../plugin
+composer require cachethq/plugin:dev-main
 ```
 
-Core and your package depend on the same contracts. Composer rejects incompatible version constraints.
-Declare the Laravel components your package uses separately. You can test your page definitions without
-installing Core or a dashboard framework.
+Use a released version constraint before distributing your plugin. Declare any Laravel components separately.
+Composer checks package constraints, so also document the minimum Core version that supports your features.
 
 Implement `Cachet\Plugin\DashboardPlugin`. The following example adds **Integrations → Monitoring**.
 The plugin supplies a Blade view and an action that previews a rule.
@@ -85,14 +87,15 @@ final class MonitoringPlugin implements DashboardPlugin
 }
 ```
 
-Choose a stable, vendor-prefixed plugin ID. Page IDs must be unique within the plugin. Cachet translates
+Choose a stable, vendor-prefixed plugin ID. Start IDs and action names with an ASCII letter, then use letters,
+digits, hyphens or underscores. Page IDs must be unique within the plugin. Cachet translates
 `label` for the current user and places the page in the `integrations` or `settings` group.
 Return the same definitions for every user. Do not read request or database state in `pages()`.
 
 Register your views and translations in your Laravel service provider. Set `monitoring::dashboard.title`
 to `Monitoring` in the English translation file. Use a Laravel view composer to load rule data when the page renders.
 
-## Submit an action
+## Submit an action (planned)
 
 Cachet passes an `$actions` map of generated URLs to the view. Render only the page content. Use standard
 Blade forms and the supplied URLs so your plugin works when the host changes the dashboard path.
@@ -109,7 +112,7 @@ Cachet resolves `PreviewRule` through Laravel’s container and calls its `__inv
 `Illuminate\Http\Request`. Validate the input, check access to any records and return a redirect or JSON response.
 Omit `actions` for a read-only page.
 
-## Control access
+## Control access (planned)
 
 Define the `manage-monitoring` ability with Laravel’s Gate. Cachet checks the page ability and the host’s
 feature restrictions for `acme-monitoring` before showing the navigation item, rendering the page or dispatching
@@ -118,9 +121,205 @@ an action. Your plugin does not need to call Core to perform these checks.
 If an action requires stronger permissions than the page, authorize it in the handler before making changes.
 Register incoming webhooks separately in your service provider and authenticate them independently of dashboard users.
 
+## Compose a dashboard and resource
+
+`HasDashboards` and `HasResources` each extend `DashboardPlugin`. Implement either or both. Return ordinary
+pages from `pages()` and give each dashboard and resource its own `Page`. Don't repeat those pages in `pages()`.
+The three lists share one set of page IDs. Each dashboard needs at least one widget, in display order.
+
+For example, a Prometheus author could show webhook health on an overview and manage alert rules on a separate page.
+The action classes in this example belong to the integration. Supply an invokable class for each action.
+
+```php PrometheusPlugin.php
+<?php
+
+namespace Acme\Prometheus;
+
+use Cachet\Plugin\{Dashboard, HasDashboards, HasResources, Page, Resource, Widget};
+use Cachet\Plugin\UI\{Column, Field, Form, Table};
+
+final class PrometheusPlugin implements HasDashboards, HasResources
+{
+    public function id(): string
+    {
+        return 'acme-prometheus';
+    }
+
+    public function pages(): array
+    {
+        return [];
+    }
+
+    public function dashboards(): array
+    {
+        return [new Dashboard(
+            page: new Page('overview', 'prometheus::overview.title', 'integrations',
+                'prometheus::overview', 'view-prometheus'),
+            widgets: [
+                new Widget('health', 'prometheus::health.title', 'prometheus::health'),
+                new Widget('failures', 'prometheus::failures.title', 'prometheus::failures',
+                    ability: 'manage-prometheus'),
+            ],
+        )];
+    }
+
+    public function resources(): array
+    {
+        return [new Resource(
+            page: new Page('rules', 'prometheus::rules.title', 'integrations',
+                'prometheus::rules', 'manage-prometheus', actions: [
+                    'save' => SaveRule::class,
+                    'toggle' => ToggleRule::class,
+                    'reorder' => ReorderRules::class,
+                ]),
+            table: new Table('rules', [
+                Column::text('title', 'prometheus::rules.title'),
+                Column::tags('labels', 'prometheus::rules.labels'),
+                Column::badge('impact', 'prometheus::rules.impact'),
+                Column::toggle('enabled', 'prometheus::rules.enabled',
+                    action: 'toggle', confirm: 'prometheus::rules.confirm'),
+            ], editForm: 'rule', reorderAction: 'reorder'),
+            editor: new Form('rule', 'save', 'prometheus::rules.save', [
+                Field::text('title', 'prometheus::rules.title', required: true),
+                Field::select('component', 'prometheus::rules.component', required: true),
+                Field::textarea('message', 'prometheus::rules.message'),
+                Field::toggle('enabled', 'prometheus::rules.enabled'),
+            ]),
+        )];
+    }
+}
+```
+
+The host must check the page ability **before** loading any widget data. A widget ability adds a restriction.
+Here, a viewer can see health, but only someone with both abilities can see failed deliveries. A widget has no
+route of its own. Authorize sensitive actions in their handlers even if the widget is hidden.
+
+`Resource` groups a table and optional editor with a page. It checks references when constructed. For read-only
+history, omit the editor, `editForm`, toggles and `reorderAction`. Your plugin still queries and saves records.
+For a custom page, call `$page->validateControls($forms, $tables)` with all its definitions together. It rejects
+duplicate IDs, missing edit forms and actions absent from that page.
+
+### Supply data at render time (planned)
+
+Use a view composer to supply only authorized rows, values and select options. The proposed Blade components
+take the definitions above as `$resource->editor` and `$resource->table`:
+
+```blade prometheus::rules
+<x-cachet::dashboard.form :definition="$resource->editor" :values="$values" :options="$options" :record="$recordId" />
+<x-cachet::dashboard.table :definition="$resource->table" :rows="$rows" :confirmations="$confirmations" />
+```
+
+- Key values by field name. Each select takes an ordered list of `value` and translated `label` string pairs.
+  Each row has a unique string `id`. Supply text as strings, tags as lists of strings, toggles as booleans and
+  badges as a `label` string and a `Cachet\Plugin\UI\Tone` (`Neutral`, `Success`, `Warning` or `Danger`).
+- Edit with a GET carrying `form=rule&record=42`. Authorize the lookup. Submit `form`, optional `record` and
+  `values` by CSRF-protected POST. A null record means create. Validate on the server and restore errors and
+  input only for that form and record. Use a separate `Form` with `transient: true` for JSON previews.
+  Never log, persist or flash a raw webhook payload.
+- Confirm changes with the translated prompt and optional `confirmations[recordId][column]` text. Send the
+  desired `values.enabled` state, never an instruction to invert it. Normalize `0` and `1` and reject missing values.
+- Reorder only a complete list. The first matching rule wins. Check `values.order` contains every authorized
+  ID exactly once and save the entire order atomically.
+
+## Add a public status page view
+
+Implement `StatusPagePlugin` independently. Use a dedicated public view with no private alert labels or dashboard data.
+
+```php Notices.php
+<?php
+
+namespace Acme\Monitoring;
+
+use Cachet\Plugin\{StatusPageExtension, StatusPageHook, StatusPagePlugin};
+
+final class Notices implements StatusPagePlugin
+{
+    public function id(): string
+    {
+        return 'acme-monitoring';
+    }
+
+    public function extensions(): array
+    {
+        return [new StatusPageExtension('support', StatusPageHook::StatusSummaryAfter, 'monitoring::support')];
+    }
+}
+```
+
+`StatusPageHook` matches the [render hook positions](/v3.x/configuration/theme-hooks#available-render-hooks).
+Use `Banner` for a notice below navigation or `Footer` for footer content. Item hooks can run several times.
+Optional sections may never render. Escape dynamic text with Blade because the hook inserts HTML.
+
+Leave `scopes` empty for Core’s current templates. The host must translate an empty list to an unscoped
+registration (`null`). Named scopes apply only when a renderer supplies matching names. Register one callback
+per extension across its scopes. Core runs unscoped callbacks first, then matched scopes, calling the same
+callback only once per render. Keep registration order within each scope.
+
+## Offer sign-in separately
+
+Keep **Settings → Authentication** on a `DashboardPlugin` page with a management ability. Only explicitly
+registered `AuthenticationPlugin` instances may supply guest methods. Return enabled connections only.
+These example handler names stand for concrete classes your package provides.
+
+```php SignIn.php
+<?php
+
+namespace Acme\Auth;
+
+use Cachet\Plugin\AuthenticationPlugin;
+use Cachet\Plugin\Auth\{Interaction, Method};
+
+final class SignIn implements AuthenticationPlugin
+{
+    public function id(): string
+    {
+        return 'acme-auth';
+    }
+
+    public function methods(): array
+    {
+        return [
+            new Method('directory', 'Staff directory', Interaction::Credentials, Ldap::class),
+            new Method('office', 'Office', Interaction::Redirect, Oidc::class, callbackMethod: 'GET'),
+            new Method('partners', 'Partners', Interaction::Redirect, Saml::class, callbackMethod: 'POST'),
+        ];
+    }
+}
+```
+
+Both handler interfaces live in `Cachet\Plugin\Auth`. Use the method ID as the connection. Keep secrets and
+trusted endpoints in host configuration. Do not store or log credentials, assertions or tokens. Repeat
+`#[\SensitiveParameter]` on password and callback input parameters in your implementation.
+
+| Handler | Contract |
+| --- | --- |
+| `CredentialsHandler` | `authenticate(string $connection, string $username, string $password): ?VerifiedIdentity`. For LDAP, reject empty passwords and bind over verified TLS to just the selected directory. |
+| `RedirectHandler` | `start(string $connection, string $callbackUrl): string` returns a trusted provider URL. `callback(string $connection, array $parameters): ?VerifiedIdentity` receives untrusted query or POST fields. Bind the response to the initiating browser, verify it with a protocol library and reject replays. |
+
+Return `null` on failure. After verifying the proof and required groups, return a `VerifiedIdentity` with the
+connection, authority, stable subject and list of group strings. Use the OIDC issuer and `sub`, SAML entity ID
+and persistent NameID, or directory ID and immutable entry UUID. The auth integration stores administrator-approved
+links to existing accounts. Never match by email or grant roles from claims.
+
+Core must protect guest routes, reject disabled connections and mismatched identities, resolve active links,
+check dashboard access, complete MFA and own session creation and revocation. No automatic password fallback.
+With no authentication plugins, local login stays unchanged. API tokens and public access are separate.
+
 ## Test compatibility
 
-Test `id()` and `pages()` against the lowest and highest supported versions of `cachethq/plugin`.
-Then test your package in a Cachet application. Check that authorized users can open the page and submit the
+Run each capability separately with your plugin instances and concrete handler classes autoloaded. These calls
+validate definitions without dispatching handlers, rendering views or creating routes:
+
+```php
+$pages = \Cachet\Plugin\Definitions::dashboard([new \Acme\Monitoring\MonitoringPlugin(), new \Acme\Prometheus\PrometheusPlugin()]);
+$views = \Cachet\Plugin\Definitions::statusPage([new \Acme\Monitoring\Notices()]);
+$methods = \Cachet\Plugin\Definitions::authentication([new \Acme\Auth\SignIn()]);
+```
+
+Each result uses the plugin ID and then the page, extension or method ID, such as `$pages['acme-prometheus']['rules']`.
+Keep both IDs when dispatching requests and looking up identity links. Empty lists return empty maps. Invalid definitions
+raise `InvalidArgumentException`. Never take a handler class from a request.
+
+Once Core supports registration, check that authorized users can open the page and submit the
 form, and that denied users cannot open the page directly or submit the action URL. Keep these checks independent
 of the dashboard’s HTML structure and CSS classes.
