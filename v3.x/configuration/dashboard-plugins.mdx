@@ -1,15 +1,15 @@
 ---
 title: 'Dashboard plugins'
 icon: 'code'
-description: 'Add pages, resources and widgets to the Cachet dashboard with Filament plugins.'
+description: 'Add pages and actions to the dashboard using Cachet’s plugin API.'
 ---
 
 <Warning>
-    Draft: the dashboard plugin API is proposed. Current releases do not register plugins from this setting.
+    Draft: `cachethq/plugin` and dashboard plugin registration are proposed. These instructions do not work with current releases.
 </Warning>
 
-Cachet manages its own Filament panel. Register a plugin in your application’s `config/cachet.php` to extend
-that panel without editing files in `vendor`. To extend the public status page, use [theme hooks](/v3.x/configuration/theme-hooks).
+Dashboard plugins describe what to show and which actions a user can take. Cachet supplies the navigation,
+page layout and authenticated routes. To extend the public status page, use [theme hooks](/v3.x/configuration/theme-hooks).
 
 ## Register a plugin
 
@@ -26,9 +26,9 @@ registers its settings page like this:
 ```
 
 Use class names so Laravel can cache your configuration. Cachet resolves each class through Laravel’s service
-container and registers the plugins in list order on the `cachet` panel only. An empty or missing list adds no plugins.
+container and registers the plugins in list order on the Cachet dashboard only. An empty or missing list adds no plugins.
 
-After changing the list, rebuild any configuration, route and Filament component caches you use.
+After changing the list, rebuild any configuration and route caches you use.
 Remove a plugin from the list and rebuild those caches **before** uninstalling its package. A missing class,
 an invalid plugin or a duplicate plugin ID can prevent the dashboard from loading.
 
@@ -37,58 +37,90 @@ an invalid plugin or a duplicate plugin ID can prevent the dashboard from loadin
     webhook routes, scheduled tasks and other services. Follow the package’s instructions to stop those separately.
 </Note>
 
-## Write a dashboard plugin
+## Build against the plugin package
 
-Implement Filament’s `Plugin` contract. Use a unique, stable ID prefixed with your vendor name.
-For example, this plugin adds an existing `ManageMonitoring` page to the panel:
+If you are writing a plugin, require `cachethq/plugin` in your package. If you are installing a plugin,
+Composer handles this dependency for you.
+
+```bash
+composer require cachethq/plugin:^1.0
+```
+
+Core and your package depend on the same contracts. Composer rejects incompatible version constraints.
+Declare the Laravel components your package uses separately. You can test your page definitions without
+installing Core or a dashboard framework.
+
+Implement `Cachet\Plugin\DashboardPlugin`. The following example adds **Integrations → Monitoring**.
+The plugin supplies a Blade view and an action that previews a rule.
 
 ```php MonitoringPlugin.php
 <?php
 
 namespace Acme\Monitoring;
 
-use Acme\Monitoring\Pages\ManageMonitoring;
-use Filament\Contracts\Plugin;
-use Filament\Panel;
+use Acme\Monitoring\Actions\PreviewRule;
+use Cachet\Plugin\DashboardPlugin;
+use Cachet\Plugin\Page;
 
-final class MonitoringPlugin implements Plugin
+final class MonitoringPlugin implements DashboardPlugin
 {
-    public function getId(): string
+    public function id(): string
     {
         return 'acme-monitoring';
     }
 
-    public function register(Panel $panel): void
+    public function pages(): array
     {
-        $panel->pages([ManageMonitoring::class]);
+        return [
+            new Page(
+                id: 'rules',
+                label: 'monitoring::dashboard.title',
+                group: 'integrations',
+                view: 'monitoring::rules',
+                ability: 'manage-monitoring',
+                actions: ['preview' => PreviewRule::class],
+            ),
+        ];
     }
-
-    public function boot(Panel $panel): void {}
 }
 ```
 
-Use `register()` to add pages, resources, widgets or render hooks. Reserve `boot()` for work that requires the
-active panel. Register routes, migrations and translations in your package’s Laravel service provider so they
-also work outside the dashboard. Ship compiled styles if your views need CSS beyond the dashboard theme.
+Choose a stable, vendor-prefixed plugin ID. Page IDs must be unique within the plugin. Cachet translates
+`label` for the current user and places the page in the `integrations` or `settings` group.
+Return the same definitions for every user. Do not read request or database state in `pages()`.
 
-## Control access to the page
+Register your views and translations in your Laravel service provider. Set `monitoring::dashboard.title`
+to `Monitoring` in the English translation file. Use a Laravel view composer to load rule data when the page renders.
 
-Register the page for every request. Check access on the page itself so a direct link follows the same rules
-as the navigation menu. For example, add these methods to `ManageMonitoring`:
+## Submit an action
 
-```php ManageMonitoring.php
-public static function getNavigationGroup(): ?string
-{
-    return __('cachet::navigation.integrations.label');
-}
+Cachet passes an `$actions` map of generated URLs to the view. Render only the page content. Use standard
+Blade forms and the supplied URLs so your plugin works when the host changes the dashboard path.
 
-public static function canAccess(): bool
-{
-    return \Cachet\Cachet::canAccessDashboardFeature('acme-monitoring')
-        && \Illuminate\Support\Facades\Gate::allows('manage-monitoring');
-}
+```blade rules.blade.php
+<form method="POST" action="{{ $actions['preview'] }}">
+    @csrf
+    <label>Service <input name="service" required></label>
+    <button type="submit">Preview rule</button>
+</form>
 ```
 
-Define `manage-monitoring` in your application or package and authorize each write as well.
-The host can restrict the feature with `Cachet::authorizeDashboardFeatureUsing()`. The feature check defaults
-to `true`, so it cannot replace a permission check. Authenticate incoming webhooks independently of dashboard users.
+Cachet resolves `PreviewRule` through Laravel’s container and calls its `__invoke` method with the current
+`Illuminate\Http\Request`. Validate the input, check access to any records and return a redirect or JSON response.
+Omit `actions` for a read-only page.
+
+## Control access
+
+Define the `manage-monitoring` ability with Laravel’s Gate. Cachet checks the page ability and the host’s
+feature restrictions for `acme-monitoring` before showing the navigation item, rendering the page or dispatching
+an action. Your plugin does not need to call Core to perform these checks.
+
+If an action requires stronger permissions than the page, authorize it in the handler before making changes.
+Register incoming webhooks separately in your service provider and authenticate them independently of dashboard users.
+
+## Test compatibility
+
+Test `id()` and `pages()` against the lowest and highest supported versions of `cachethq/plugin`.
+Then test your package in a Cachet application. Check that authorized users can open the page and submit the
+form, and that denied users cannot open the page directly or submit the action URL. Keep these checks independent
+of the dashboard’s HTML structure and CSS classes.
