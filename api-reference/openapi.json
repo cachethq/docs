@@ -6512,7 +6512,7 @@
                             "null"
                         ],
                         "items": {
-                            "$ref": "#/components/schemas/IncidentComponentRequestData"
+                            "$ref": "#/components/schemas/IncidentComponentRequestDataRequest"
                         }
                     },
                     "tags": {
@@ -6571,6 +6571,13 @@
                     },
                     "message": {
                         "type": "string"
+                    },
+                    "components": {
+                        "type": "array",
+                        "default": [],
+                        "items": {
+                            "$ref": "#/components/schemas/IncidentComponentRequestData"
+                        }
                     }
                 },
                 "required": [
@@ -7105,6 +7112,22 @@
                     "status"
                 ],
                 "title": "IncidentComponentRequestData"
+            },
+            "IncidentComponentRequestDataRequest": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ComponentStatusEnum"
+                    }
+                },
+                "required": [
+                    "id",
+                    "status"
+                ],
+                "title": "IncidentComponentRequestDataRequest"
             },
             "IncidentIdentifier": {
                 "type": "object",
