@@ -1,14 +1,15 @@
 ---
-title: 'Prometheus Alertmanager'
+title: 'Prometheus'
 icon: 'plug'
-description: 'Match alerts to Cachet components and resolve incidents when service recovers.'
+description: 'Use Alertmanager webhooks to open and resolve Cachet incidents.'
 ---
 
 <Warning>
-    Draft: the Alertmanager package and dashboard plugin API are proposed features. These instructions do not work with current releases.
+    Draft: the Prometheus package and dashboard plugin API are proposed features. These instructions do not work with current releases.
 </Warning>
 
-Alertmanager sends alerts to Cachet. You choose which alerts open public [incidents](/v3.x/guide/incidents),
+The Prometheus integration receives webhooks from Alertmanager. Cachet does not need a direct connection to your
+Prometheus server. You choose which alerts open public [incidents](/v3.x/guide/incidents),
 which [components](/v3.x/guide/components) they affect, and what customers see.
 For events travelling in the other direction, see [Webhooks](/v3.x/guide/webhooks).
 
@@ -17,7 +18,7 @@ For events travelling in the other direction, see [Webhooks](/v3.x/guide/webhook
 Run these commands from your Cachet application directory:
 
 ```bash
-composer require cachethq/alertmanager
+composer require cachethq/prometheus
 php artisan migrate
 ```
 
@@ -26,16 +27,17 @@ Keep any existing entries.
 
 ```php config/cachet.php
 'dashboard_plugins' => [
-    \Cachet\Alertmanager\AlertmanagerPlugin::class,
+    \Cachet\Prometheus\PrometheusPlugin::class,
 ],
 ```
 
-Generate a dedicated random bearer token. Set `CACHET_ALERTMANAGER_TOKEN` to that value on the Cachet server
-and `CACHET_ALERTMANAGER_ENABLED` to `true`. Store the same token in a file readable by Alertmanager,
-such as `/run/secrets/cachet-alertmanager`. Store only the token, without the `Bearer` prefix.
+Generate a dedicated random bearer token. Set `CACHET_PROMETHEUS_ALERTMANAGER_TOKEN` to that value on the Cachet server
+and `CACHET_PROMETHEUS_ALERTMANAGER_ENABLED` to `true`. Store the same token in a file readable by Alertmanager,
+such as `/run/secrets/cachet-prometheus-alertmanager`. Store only the token, without the `Bearer` prefix.
 You do not need a Cachet API key.
 
-Rebuild any cached configuration and routes. Open **Integrations → Alertmanager → Setup** and copy the HTTPS webhook URL.
+Rebuild any cached configuration and routes. Open **Integrations → Prometheus** and select **Setup** beside
+**Alertmanager webhook**. Copy the HTTPS webhook URL.
 
 ## Choose what to publish
 
@@ -93,13 +95,13 @@ from **Setup**. Keep `send_resolved` enabled so Cachet receives recovery notific
 ```yaml alertmanager.yml
 - name: cachet
   webhook_configs:
-    - url: https://status.example.com/integrations/alertmanager/webhook
+    - url: https://status.example.com/integrations/prometheus/alertmanager/webhook
       send_resolved: true
       max_alerts: 0
       http_config:
         authorization:
           type: Bearer
-          credentials_file: /run/secrets/cachet-alertmanager
+          credentials_file: /run/secrets/cachet-prometheus-alertmanager
 ```
 
 To keep your existing on-call notifications, add a child route **before** the existing routes for those alerts.
@@ -140,7 +142,7 @@ or a maintenance window can still affect the component. Cachet does not overwrit
 
 | Symptom | What to check |
 | --- | --- |
-| No deliveries | Check the route, webhook URL and `CACHET_ALERTMANAGER_ENABLED`. A `401` means the bearer credentials were rejected. |
+| No deliveries | Check the route, webhook URL and `CACHET_PROMETHEUS_ALERTMANAGER_ENABLED`. A `401` means the bearer credentials were rejected. |
 | Delivery received but no incident | Preview the alert’s own labels. Check rule order and whether the rule is enabled. |
 | Incident still open | Check `send_resolved` and **Activity**. Silence alone never resolves an incident. Resolve it manually if necessary. |
 

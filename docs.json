@@ -69,7 +69,7 @@
               {
                 "group": "Integrations",
                 "pages": [
-                  "v3.x/integrations/alertmanager",
+                  "v3.x/integrations/prometheus",
                   "v3.x/integrations/oh-dear"
                 ]
               },

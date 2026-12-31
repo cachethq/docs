@@ -16,12 +16,12 @@ that panel without editing files in `vendor`. To extend the public status page, 
 Install the package with Composer and follow its setup instructions. Only install packages you trust:
 their PHP code runs with the same access as your application.
 
-Add the plugin class to `dashboard_plugins`. For example, the [Alertmanager integration](/v3.x/integrations/alertmanager)
+Add the plugin class to `dashboard_plugins`. For example, the [Prometheus integration](/v3.x/integrations/prometheus)
 registers its settings page like this:
 
 ```php config/cachet.php
 'dashboard_plugins' => [
-    \Cachet\Alertmanager\AlertmanagerPlugin::class,
+    \Cachet\Prometheus\PrometheusPlugin::class,
 ],
 ```
 
