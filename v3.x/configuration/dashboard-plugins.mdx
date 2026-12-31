@@ -123,7 +123,7 @@ Register incoming webhooks separately in your service provider and authenticate 
 
 ## Compose a dashboard and resource
 
-`HasDashboards` and `HasResources` each extend `DashboardPlugin`. Implement either or both. Return ordinary
+`HasDashboards`, `HasHomeWidgets` and `HasResources` each extend `DashboardPlugin`. Combine them as needed. Return ordinary
 pages from `pages()` and give each dashboard and resource its own `Page`. Don't repeat those pages in `pages()`.
 The three lists share one set of page IDs. Each dashboard needs at least one widget, in display order.
 
@@ -135,10 +135,10 @@ The action classes in this example belong to the integration. Supply an invokabl
 
 namespace Acme\Prometheus;
 
-use Cachet\Plugin\{Dashboard, HasDashboards, HasResources, Page, Resource, Widget};
+use Cachet\Plugin\{Dashboard, HasDashboards, HasHomeWidgets, HasResources, Page, Resource, Widget};
 use Cachet\Plugin\UI\{Column, Field, Form, Table};
 
-final class PrometheusPlugin implements HasDashboards, HasResources
+final class PrometheusPlugin implements HasDashboards, HasHomeWidgets, HasResources
 {
     public function id(): string
     {
@@ -147,7 +147,23 @@ final class PrometheusPlugin implements HasDashboards, HasResources
 
     public function pages(): array
     {
-        return [];
+        return [new Page(
+            id: 'alertmanager', label: 'prometheus::setup.title', group: 'integrations',
+            view: 'prometheus::setup', ability: 'manage-prometheus',
+            actions: ['preview' => PreviewWebhook::class],
+            forms: [new Form(
+                id: 'payload', action: 'preview', submit: 'prometheus::preview.run',
+                fields: [Field::textarea('json', 'prometheus::preview.payload', required: true)],
+                transient: true,
+            )],
+            tables: [new Table('history', [Column::text('reference', 'prometheus::history.id')])],
+        )];
+    }
+
+    public function homeWidgets(): array
+    {
+        return [new Widget('webhook-health', 'prometheus::health.title', 'prometheus::health',
+            ability: 'view-prometheus')];
     }
 
     public function dashboards(): array
@@ -190,14 +206,44 @@ final class PrometheusPlugin implements HasDashboards, HasResources
 }
 ```
 
-The host must check the page ability **before** loading any widget data. A widget ability adds a restriction.
-Here, a viewer can see health, but only someone with both abilities can see failed deliveries. A widget has no
-route of its own. Authorize sensitive actions in their handlers even if the widget is hidden.
+### Choose where a widget appears
 
-`Resource` groups a table and optional editor with a page. It checks references when constructed. For read-only
-history, omit the editor, `editForm`, toggles and `reorderAction`. Your plugin still queries and saves records.
-For a custom page, call `$page->validateControls($forms, $tables)` with all its definitions together. It rejects
-duplicate IDs, missing edit forms and actions absent from that page.
+`dashboards()` defines a plugin-owned page. Its widgets inherit the page ability. A widget ability adds a
+restriction: here a viewer can see health, but only someone with both abilities can see failed deliveries.
+
+`homeWidgets()` contributes to Cachet’s existing dashboard. Each home widget needs an explicit ability because
+there is no plugin page to inherit one from. For a widget-only plugin, implement `HasHomeWidgets` and return
+`[]` from `pages()`. Home widget IDs must be unique within the plugin. They do not create routes.
+
+Core will append home widgets after the built-ins in plugin order, then declaration order. It must check
+dashboard access, the plugin feature and applicable abilities **before** loading widget data. Always authorize
+sensitive actions in their handlers, even if the widget is hidden.
+
+### Register forms and tables once
+
+Pass ordered lists to `Page` using `forms:` and `tables:`. Read the resulting maps by ID, for example
+`$page->forms['payload']` and `$page->tables['history']`. A page using ordinary Blade can omit both lists.
+`withControls($forms, $tables)` returns a new page with additional controls. `validateControls()` only checks
+the additions. It does not register them.
+
+`Resource` adds its table and optional editor to a copy of the supplied page. Use `$resource->page` for the
+combined maps. Do not repeat those controls in the page constructor. All pages reject duplicate control IDs,
+undeclared actions and `editForm` references to missing or transient forms. The column name `id` is reserved
+for the opaque row key. To display an identifier, use a separate column such as `reference`.
+
+For read-only history, omit the editor, `editForm`, toggles and `reorderAction`. Your plugin still queries and
+saves records. Load values, options and rows only after authorization.
+
+### Protect webhook previews
+
+Give a transient form a dedicated action. The package rejects an action shared between a transient form and
+a persistent form, toggle or reorder operation. In the example, `$page->isTransientAction('preview')` is
+`true` even before the host receives any form data. Unknown actions throw `InvalidArgumentException`.
+
+Core must look up the registered route action first. For a transient action, require JSON and return JSON errors
+without flashing input, even if the form ID is missing or wrong. For a submitted form ID, reject a `null` result
+from `$page->formForAction($action, $formId)`: the form is unknown or belongs to a different action. Never log,
+persist or flash a raw webhook payload in the handler.
 
 ### Supply data at render time (planned)
 
@@ -214,8 +260,7 @@ take the definitions above as `$resource->editor` and `$resource->table`:
   badges as a `label` string and a `Cachet\Plugin\UI\Tone` (`Neutral`, `Success`, `Warning` or `Danger`).
 - Edit with a GET carrying `form=rule&record=42`. Authorize the lookup. Submit `form`, optional `record` and
   `values` by CSRF-protected POST. A null record means create. Validate on the server and restore errors and
-  input only for that form and record. Use a separate `Form` with `transient: true` for JSON previews.
-  Never log, persist or flash a raw webhook payload.
+  input only for that persistent form and record.
 - Confirm changes with the translated prompt and optional `confirmations[recordId][column]` text. Send the
   desired `values.enabled` state, never an instruction to invert it. Normalize `0` and `1` and reject missing values.
 - Reorder only a complete list. The first matching rule wins. Check `values.order` contains every authorized
@@ -267,10 +312,12 @@ These example handler names stand for concrete classes your package provides.
 namespace Acme\Auth;
 
 use Cachet\Plugin\AuthenticationPlugin;
-use Cachet\Plugin\Auth\{Interaction, Method};
+use Cachet\Plugin\Auth\{IdentityLinkResolver, Interaction, Method};
 
 final class SignIn implements AuthenticationPlugin
 {
+    public function __construct(private IdentityLinkResolver $resolver) {}
+
     public function id(): string
     {
         return 'acme-auth';
@@ -283,6 +330,11 @@ final class SignIn implements AuthenticationPlugin
             new Method('office', 'Office', Interaction::Redirect, Oidc::class, callbackMethod: 'GET'),
             new Method('partners', 'Partners', Interaction::Redirect, Saml::class, callbackMethod: 'POST'),
         ];
+    }
+
+    public function links(): IdentityLinkResolver
+    {
+        return $this->resolver;
     }
 }
 ```
@@ -301,25 +353,43 @@ connection, authority, stable subject and list of group strings. Use the OIDC is
 and persistent NameID, or directory ID and immutable entry UUID. The auth integration stores administrator-approved
 links to existing accounts. Never match by email or grant roles from claims.
 
-Core must protect guest routes, reject disabled connections and mismatched identities, resolve active links,
-check dashboard access, complete MFA and own session creation and revocation. No automatic password fallback.
-With no authentication plugins, local login stays unchanged. API tokens and public access are separate.
+### Recheck the original account link
+
+Supply your own `Cachet\Plugin\Auth\IdentityLinkResolver` to `SignIn`. Each plugin owns its resolver and storage.
+Both methods return `Cachet\Plugin\Auth\IdentityLink` or `null`:
+
+| Method | Lookup |
+| --- | --- |
+| `resolve(VerifiedIdentity $identity)` | Match the connection, trusted authority and stable subject to an active link. |
+| `find(string $connection, string $linkId)` | Look up the original link on that connection, even after the provider callback has finished. |
+
+Return `new IdentityLink(id: 'link:1', userId: '0042')` for an active link, using your own opaque, nonblank
+string IDs. Return `null` for a missing, revoked or replaced link. Issue a fresh link ID on every relink,
+even when linking the same user again.
+
+Core must protect guest routes, check the selected method is enabled and match the verified connection to it.
+It uses the registered plugin’s `links()` resolver and keeps the plugin, connection, link and user IDs server-side.
+Before completing MFA and on protected requests it must recheck the method, the original link and user IDs,
+and dashboard access. Deny access if the lookup fails. Core owns MFA, recovery and sessions. Never fall back
+to a password automatically. With no authentication plugins, local login stays unchanged.
 
 ## Test compatibility
 
-Run each capability separately with your plugin instances and concrete handler classes autoloaded. These calls
+Run each capability separately with your concrete handler classes autoloaded and your resolver instance in `$resolver`. These calls
 validate definitions without dispatching handlers, rendering views or creating routes:
 
 ```php
-$pages = \Cachet\Plugin\Definitions::dashboard([new \Acme\Monitoring\MonitoringPlugin(), new \Acme\Prometheus\PrometheusPlugin()]);
+$plugins = [new \Acme\Monitoring\MonitoringPlugin(), new \Acme\Prometheus\PrometheusPlugin()];
+$pages = \Cachet\Plugin\Definitions::dashboard($plugins);
+$widgets = \Cachet\Plugin\Definitions::homeWidgets($plugins);
 $views = \Cachet\Plugin\Definitions::statusPage([new \Acme\Monitoring\Notices()]);
-$methods = \Cachet\Plugin\Definitions::authentication([new \Acme\Auth\SignIn()]);
+$signIn = new \Acme\Auth\SignIn($resolver);
+$methods = \Cachet\Plugin\Definitions::authentication([$signIn]);
 ```
 
-Each result uses the plugin ID and then the page, extension or method ID, such as `$pages['acme-prometheus']['rules']`.
+Each result uses the plugin ID and then the page, widget, extension or method ID, such as `$pages['acme-prometheus']['rules']`.
 Keep both IDs when dispatching requests and looking up identity links. Empty lists return empty maps. Invalid definitions
 raise `InvalidArgumentException`. Never take a handler class from a request.
 
-Once Core supports registration, check that authorized users can open the page and submit the
-form, and that denied users cannot open the page directly or submit the action URL. Keep these checks independent
-of the dashboard’s HTML structure and CSS classes.
+Once Core supports registration, test direct POSTs with missing and mismatched form IDs, denied widget data
+loads and revocation during MFA and active sessions. Keep these checks independent of HTML structure and CSS.
