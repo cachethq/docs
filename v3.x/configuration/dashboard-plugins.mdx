@@ -1,0 +1,94 @@
+---
+title: 'Dashboard plugins'
+icon: 'code'
+description: 'Add pages, resources and widgets to the Cachet dashboard with Filament plugins.'
+---
+
+<Warning>
+    Draft: the dashboard plugin API is proposed. Current releases do not register plugins from this setting.
+</Warning>
+
+Cachet manages its own Filament panel. Register a plugin in your application’s `config/cachet.php` to extend
+that panel without editing files in `vendor`. To extend the public status page, use [theme hooks](/v3.x/configuration/theme-hooks).
+
+## Register a plugin
+
+Install the package with Composer and follow its setup instructions. Only install packages you trust:
+their PHP code runs with the same access as your application.
+
+Add the plugin class to `dashboard_plugins`. For example, the [Alertmanager integration](/v3.x/integrations/alertmanager)
+registers its settings page like this:
+
+```php config/cachet.php
+'dashboard_plugins' => [
+    \Cachet\Alertmanager\AlertmanagerPlugin::class,
+],
+```
+
+Use class names so Laravel can cache your configuration. Cachet resolves each class through Laravel’s service
+container and registers the plugins in list order on the `cachet` panel only. An empty or missing list adds no plugins.
+
+After changing the list, rebuild any configuration, route and Filament component caches you use.
+Remove a plugin from the list and rebuild those caches **before** uninstalling its package. A missing class,
+an invalid plugin or a duplicate plugin ID can prevent the dashboard from loading.
+
+<Note>
+    Removing a dashboard plugin hides its dashboard features. Its Laravel service provider can still register
+    webhook routes, scheduled tasks and other services. Follow the package’s instructions to stop those separately.
+</Note>
+
+## Write a dashboard plugin
+
+Implement Filament’s `Plugin` contract. Use a unique, stable ID prefixed with your vendor name.
+For example, this plugin adds an existing `ManageMonitoring` page to the panel:
+
+```php MonitoringPlugin.php
+<?php
+
+namespace Acme\Monitoring;
+
+use Acme\Monitoring\Pages\ManageMonitoring;
+use Filament\Contracts\Plugin;
+use Filament\Panel;
+
+final class MonitoringPlugin implements Plugin
+{
+    public function getId(): string
+    {
+        return 'acme-monitoring';
+    }
+
+    public function register(Panel $panel): void
+    {
+        $panel->pages([ManageMonitoring::class]);
+    }
+
+    public function boot(Panel $panel): void {}
+}
+```
+
+Use `register()` to add pages, resources, widgets or render hooks. Reserve `boot()` for work that requires the
+active panel. Register routes, migrations and translations in your package’s Laravel service provider so they
+also work outside the dashboard. Ship compiled styles if your views need CSS beyond the dashboard theme.
+
+## Control access to the page
+
+Register the page for every request. Check access on the page itself so a direct link follows the same rules
+as the navigation menu. For example, add these methods to `ManageMonitoring`:
+
+```php ManageMonitoring.php
+public static function getNavigationGroup(): ?string
+{
+    return __('cachet::navigation.integrations.label');
+}
+
+public static function canAccess(): bool
+{
+    return \Cachet\Cachet::canAccessDashboardFeature('acme-monitoring')
+        && \Illuminate\Support\Facades\Gate::allows('manage-monitoring');
+}
+```
+
+Define `manage-monitoring` in your application or package and authorize each write as well.
+The host can restrict the feature with `Cachet::authorizeDashboardFeatureUsing()`. The feature check defaults
+to `true`, so it cannot replace a permission check. Authenticate incoming webhooks independently of dashboard users.
