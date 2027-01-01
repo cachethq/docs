@@ -49,10 +49,16 @@ when the plugin is disabled. Cachet controls its own entry points. A plugin must
 
 Cachet never displays a stored secret. Leave the field blank to keep it, enter a replacement to rotate it,
 or select **Remove stored secret** to clear it. You can't clear a required secret while a plugin is active.
-Changing settings doesn't invalidate the activation ID. Disable and re-enable an optional plugin if you
-also need to invalidate queued work.
+If another administrator saves first, Cachet rejects your stale form. Reopen **Configure** to see the
+latest settings before trying again. If an optional plugin's settings definition breaks after an upgrade,
+you can still disable it.
 
-The same controls are available in Artisan. Replace `acme-monitoring` with the ID from the list:
+Before editing an active sign-in plugin, complete a local administrator login, including MFA, within
+the last 15 minutes. Saving a change invalidates that plugin's existing sign-in sessions, callbacks and
+pending MFA challenges. It leaves other plugins and queued operations alone. To invalidate queued work,
+disable and re-enable the optional plugin.
+
+To list, enable or disable plugins in Artisan, replace `acme-monitoring` with the ID from the list:
 
 ```bash
 php artisan cachet:plugins
@@ -186,9 +192,9 @@ final class MonitoringSettings implements HasSettings
     public function settings(): Form
     {
         return new Form('connection', 'save', 'Save settings', [
-            Field::text('endpoint', 'Metrics URL', required: true),
+            Field::text('endpoint', 'Metrics URL', required: true, url: true),
             Field::secret('token', 'Bearer token'),
-            Field::number('timeout', 'Timeout in seconds'),
+            Field::number('timeout', 'Timeout in seconds', min: 1, max: 60),
             Field::select('method', 'Method'),
         ], defaults: ['timeout' => 10, 'method' => 'GET'], options: [
             'method' => ['GET' => 'GET', 'POST' => 'POST'],
@@ -209,6 +215,10 @@ final class MonitoringSettings implements HasSettings
 ],
 ```
 
+Use `url: true` for absolute HTTP or HTTPS URLs. Numeric bounds are inclusive. These constraints apply
+to defaults, dashboard submissions and programmatic writes. Validate the destination separately before
+sending credentials. A valid URL alone doesn't establish trust.
+
 Set `METRICS_URL` before enabling this example. An override locks the field even when its value is `null`.
 Omit the key to let administrators edit it. Overrides take precedence over stored settings, then form defaults.
 For host-managed plugins, supply required values before running `cachet:plugins:sync`.
@@ -224,7 +234,9 @@ $this->app->when(\Acme\Monitoring\MetricsClient::class)
 
 Use `$config->get('token')` only when sending an authenticated request to a trusted endpoint. Never log
 the result. `$config->all()` excludes secrets. Check `isLocked()` before using `set()` or `forget()`;
-forgetting a value restores its default. Only declared fields are writable.
+forgetting a value restores its default. Only declared fields are writable. Core shares settings reads
+within a request or queue job and clears the cached values after a write. Activation checks still read
+the current database state.
 
 Core stores ordinary values as JSON in `plugins.config` and encrypts `plugins.secrets` with Laravel's
 application key. Preserve that key when restoring backups. `plugin_events` records the actor and changed
