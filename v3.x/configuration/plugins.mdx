@@ -42,9 +42,15 @@ when the plugin is disabled. Cachet controls its own entry points. A plugin must
 
 1. Install the package with Composer. Follow its setup instructions and run `php artisan migrate` if required.
 2. Open **Settings → Plugins** as an administrator. Check the plugin ID and its allowed capabilities.
-3. Select **Enable** and confirm. If Cachet reports a blocker, check the package version, migrations,
+3. If **Configure** appears, save the required settings. Fields marked **Managed by host** are read-only.
+4. Select **Enable** and confirm. If Cachet reports a blocker, check the package version, migrations,
    configuration and application logs. Enabling a plugin never runs migrations.
-4. Reload the dashboard to see new navigation items. Each user still needs the relevant permissions.
+5. Reload the dashboard to see new navigation items. Each user still needs the relevant permissions.
+
+Cachet never displays a stored secret. Leave the field blank to keep it, enter a replacement to rotate it,
+or select **Remove stored secret** to clear it. You can't clear a required secret while a plugin is active.
+Changing settings doesn't invalidate the activation ID. Disable and re-enable an optional plugin if you
+also need to invalidate queued work.
 
 The same controls are available in Artisan. Replace `acme-monitoring` with the ID from the list:
 
@@ -155,6 +161,76 @@ Host registrations take precedence over both.
 ],
 ```
 
+## Define plugin settings
+
+Settings require the development API after `cachethq/plugin` v0.1.0. Implement `HasSettings` on a registered
+capability class to get **Configure** automatically. For an operations-only plugin, register a separate
+`settings` class alongside `operations`. Use one settings definition per plugin ID.
+
+```php MonitoringSettings.php
+<?php
+
+namespace Acme\Monitoring;
+
+use Cachet\Plugin\HasSettings;
+use Cachet\Plugin\UI\Field;
+use Cachet\Plugin\UI\Form;
+
+final class MonitoringSettings implements HasSettings
+{
+    public function id(): string
+    {
+        return 'acme-monitoring';
+    }
+
+    public function settings(): Form
+    {
+        return new Form('connection', 'save', 'Save settings', [
+            Field::text('endpoint', 'Metrics URL', required: true),
+            Field::secret('token', 'Bearer token'),
+            Field::number('timeout', 'Timeout in seconds'),
+            Field::select('method', 'Method'),
+        ], defaults: ['timeout' => 10, 'method' => 'GET'], options: [
+            'method' => ['GET' => 'GET', 'POST' => 'POST'],
+        ]);
+    }
+}
+```
+
+```php config/cachet.php
+'plugins' => [
+    'acme-monitoring' => [
+        'operations' => true,
+        'settings' => \Acme\Monitoring\MonitoringSettings::class,
+    ],
+],
+'plugin_overrides' => [
+    'acme-monitoring' => ['endpoint' => env('METRICS_URL')],
+],
+```
+
+Set `METRICS_URL` before enabling this example. An override locks the field even when its value is `null`.
+Omit the key to let administrators edit it. Overrides take precedence over stored settings, then form defaults.
+For host-managed plugins, supply required values before running `cachet:plugins:sync`.
+
+Bind `PluginConfig` to your client in the host service provider's `register` method. Keep the definition
+class independent of that client so Cachet can load the form before configuration exists.
+
+```php
+$this->app->when(\Acme\Monitoring\MetricsClient::class)
+    ->needs(\Cachet\Plugin\PluginConfig::class)
+    ->give(fn () => app(\Cachet\Plugins\PluginRegistry::class)->config('acme-monitoring'));
+```
+
+Use `$config->get('token')` only when sending an authenticated request to a trusted endpoint. Never log
+the result. `$config->all()` excludes secrets. Check `isLocked()` before using `set()` or `forget()`;
+forgetting a value restores its default. Only declared fields are writable.
+
+Core stores ordinary values as JSON in `plugins.config` and encrypts `plugins.secrets` with Laravel's
+application key. Preserve that key when restoring backups. `plugin_events` records the actor and changed
+field names without their values. Keep defaults in code and domain data in your plugin's own tables.
+Secret fields cannot have defaults or appear on dashboard forms.
+
 ## Guard plugin work
 
 Register views, translations, commands and routes in your Laravel service provider even when the plugin is off.
@@ -194,17 +270,14 @@ irreversible effects in long-running jobs. An activation ID is not a credential 
 
 ## Build against the plugin package
 
-The contracts have no runtime dependency on Laravel, Filament or Cachet Core. With the checkout from the
-example at `../plugin`, run these commands from your own integration’s Composer project:
+The contracts have no runtime dependency on Laravel, Filament or Cachet Core. Install them from Packagist
+in your integration’s Composer project:
 
 ```bash
-composer config repositories.cachet-plugin '{"type":"path","url":"../plugin","options":{"versions":{"cachethq/plugin":"0.1.0"}}}'
 composer require 'cachethq/plugin:^0.1.0'
 ```
 
-The local version override is for development before publication. Configure it in the root application
-when testing with Core. Composer ignores repositories in dependencies. Once the package is available on
-Packagist, omit the first command. Declare any Laravel components separately.
+Declare any Laravel components separately.
 Composer checks package constraints, so also document the minimum Core version that supports your features.
 
 Implement `Cachet\Plugin\DashboardPlugin`. The following example adds **Integrations → Monitoring**.
