@@ -47,6 +47,10 @@ when the plugin is disabled. Cachet controls its own entry points. A plugin must
    configuration and application logs. Enabling a plugin never runs migrations.
 5. Reload the dashboard to see new navigation items. Each user still needs the relevant permissions.
 
+Fields with a plugin default show it below the control. Saving another field leaves inherited values
+alone, so they follow future plugin updates. To stop using a saved value, select **Reset to default**
+beside the field and save the form. **Cancel** discards the reset.
+
 Cachet never displays a stored secret. Leave the field blank to keep it, enter a replacement to rotate it,
 or select **Remove stored secret** to clear it. You can't clear a required secret while a plugin is active.
 If another administrator saves first, Cachet rejects your stale form. Reopen **Configure** to see the
@@ -215,9 +219,10 @@ final class MonitoringSettings implements HasSettings
 ],
 ```
 
-Use `url: true` for absolute HTTP or HTTPS URLs. Numeric bounds are inclusive. These constraints apply
-to defaults, dashboard submissions and programmatic writes. Validate the destination separately before
-sending credentials. A valid URL alone doesn't establish trust.
+Use `url: true` for absolute HTTP or HTTPS URLs. Numeric bounds are inclusive. Cachet validates defaults,
+settings saved in **Configure** and programmatic settings writes. On ordinary dashboard forms, the browser
+checks these constraints. Your action handler must also validate submitted values on the server. Validate
+the destination separately before sending credentials. A valid URL alone doesn't establish trust.
 
 Set `METRICS_URL` before enabling this example. An override locks the field even when its value is `null`.
 Omit the key to let administrators edit it. Overrides take precedence over stored settings, then form defaults.
@@ -233,8 +238,15 @@ $this->app->when(\Acme\Monitoring\MetricsClient::class)
 ```
 
 Use `$config->get('token')` only when sending an authenticated request to a trusted endpoint. Never log
-the result. `$config->all()` excludes secrets. Check `isLocked()` before using `set()` or `forget()`;
-forgetting a value restores its default. Only declared fields are writable. Core shares settings reads
+the result. `$config->all()` excludes secrets. Only declared, unlocked fields are writable. Check
+`isLocked()` before using `set()` or `forget()`.
+
+For example, `$config->set('timeout', 10)` stores 10 even if the current default is 10. If a later
+release raises the default to 15, the saved timeout stays at 10. `$config->forget('timeout')` removes
+that choice and restores inheritance. If no value or plugin default exists, `get()` returns the fallback
+you pass as its second argument, or `null`.
+
+Core shares settings reads
 within a request or queue job and clears the cached values after a write. Activation checks still read
 the current database state.
 
