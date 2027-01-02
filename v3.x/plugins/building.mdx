@@ -1,0 +1,235 @@
+---
+title: 'Building plugins'
+description: 'Register a Cachet plugin, declare its settings and control when background work runs.'
+---
+
+<Warning>
+    Plugins are in development. The PHP contracts are on Packagist. Registration, settings storage and operations middleware require a development build of Core with plugin support.
+</Warning>
+
+For a complete first package, [add a public support link](/v3.x/plugins/status-page). For a larger example,
+[run the Prometheus demo](/v3.x/configuration/plugins#run-the-example-plugin).
+
+## Install the contracts
+
+The contracts have no runtime dependency on Laravel, Filament or Cachet Core. Install them from Packagist
+in your integration’s Composer project:
+
+```bash
+composer require 'cachethq/plugin:^0.1.1'
+```
+
+Use PHP 8.4 or later in the PHP 8 series. Declare any Laravel components separately.
+Document the Core features your plugin needs so operators can check compatibility before installing it.
+
+## Choose how to register a plugin
+
+| Capability | Declaration | What it allows |
+| --- | --- | --- |
+| `dashboard` | A `DashboardPlugin` class | [Authenticated pages, widgets, forms and resources](/v3.x/plugins/dashboard) |
+| `status_page` | A `StatusPagePlugin` class | [Public views at render hooks](/v3.x/plugins/status-page) |
+| `authentication` | An `AuthenticationPlugin` class | [Guest sign-in methods and account links](/v3.x/plugins/authentication) |
+| `operations` | `true` | Guarded webhooks, commands, scheduled tasks, jobs and listeners |
+
+Omit capabilities you don't need. Cachet resolves classes through Laravel’s container. Every class must
+return the registered ID. An optional `check` entry names an invokable class that returns `true` when
+dependencies and tables are ready. Keep that check read-only and safe to call before migrations.
+
+### Let Composer discover an optional plugin
+
+In the plugin package, add a list to Laravel’s package metadata. The service provider registers resources;
+`cachet-plugins` describes what administrators may activate.
+
+```json composer.json
+{
+  "extra": {
+    "laravel": {
+      "providers": ["Acme\\Monitoring\\MonitoringServiceProvider"],
+      "cachet-plugins": [
+        {
+          "id": "acme-monitoring",
+          "dashboard": "Acme\\Monitoring\\MonitoringPlugin",
+          "operations": true
+        }
+      ]
+    }
+  }
+}
+```
+
+Cachet uses Laravel’s package manifest and respects `dont-discover`. If a package is missing from the list,
+check discovery settings and run `php artisan package:discover`. Duplicate discovered IDs block activation.
+
+### Register an always-active plugin in the host
+
+For functionality the application requires, register the plugin in the host service provider’s `boot` method:
+
+```php
+public function boot(\Cachet\Plugins\PluginRegistry $plugins): void
+{
+    $plugins->always('acme-monitoring', [
+        'dashboard' => \Acme\Monitoring\MonitoringPlugin::class,
+        'operations' => true,
+    ], generation: 'v1');
+}
+```
+
+Run `php artisan cachet:plugins:sync` during [deployment](/v3.x/plugins/managing#synchronize-a-deployment). No administrator approval is needed to enable
+the host plugin. Use the same generation on every worker. Change it to invalidate existing jobs and
+sessions even when the capabilities stay the same. Only the host can change this registration.
+
+### Override an optional declaration
+
+Use `config/cachet.php` to register an optional plugin manually or restrict what discovery offers. For example,
+this allows the dashboard but removes operations. The entry replaces the whole discovered declaration.
+Host registrations take precedence over both.
+
+```php config/cachet.php
+'plugins' => [
+    'acme-monitoring' => ['dashboard' => \Acme\Monitoring\MonitoringPlugin::class],
+],
+```
+
+## Define plugin settings
+
+Settings require `cachethq/plugin` v0.1.1 or later. Implement `HasSettings` on a registered
+capability class to get **Configure** automatically. For an operations-only plugin, register a separate
+`settings` class alongside `operations`. Use one settings definition per plugin ID.
+
+```php MonitoringSettings.php
+<?php
+
+namespace Acme\Monitoring;
+
+use Cachet\Plugin\HasSettings;
+use Cachet\Plugin\UI\Field;
+use Cachet\Plugin\UI\Form;
+
+final class MonitoringSettings implements HasSettings
+{
+    public function id(): string
+    {
+        return 'acme-monitoring';
+    }
+
+    public function settings(): Form
+    {
+        return new Form('connection', 'save', 'Save settings', [
+            Field::text('endpoint', 'Metrics URL', required: true, url: true),
+            Field::secret('token', 'Bearer token'),
+            Field::number('timeout', 'Timeout in seconds', min: 1, max: 60),
+            Field::select('method', 'Method'),
+        ], defaults: ['timeout' => 10, 'method' => 'GET'], options: [
+            'method' => ['GET' => 'GET', 'POST' => 'POST'],
+        ]);
+    }
+}
+```
+
+```php config/cachet.php
+'plugins' => [
+    'acme-monitoring' => [
+        'operations' => true,
+        'settings' => \Acme\Monitoring\MonitoringSettings::class,
+    ],
+],
+'plugin_overrides' => [
+    'acme-monitoring' => ['endpoint' => env('METRICS_URL')],
+],
+```
+
+Use `url: true` for absolute HTTP or HTTPS URLs. Numeric bounds are inclusive. Cachet validates defaults,
+settings saved in **Configure** and programmatic settings writes. On ordinary dashboard forms, the browser
+checks these constraints. Your action handler must also validate submitted values on the server. Validate
+the destination separately before sending credentials. A valid URL alone doesn't establish trust.
+
+Set `METRICS_URL` before enabling this example. An override locks the field even when its value is `null`.
+Omit the key to let administrators edit it. Overrides take precedence over stored settings, then form defaults.
+For host-managed plugins, supply required values before running `cachet:plugins:sync`.
+
+Bind `PluginConfig` to your client in the host service provider's `register` method. Keep the definition
+class independent of that client so Cachet can load the form before configuration exists.
+
+```php
+$this->app->when(\Acme\Monitoring\MetricsClient::class)
+    ->needs(\Cachet\Plugin\PluginConfig::class)
+    ->give(fn () => app(\Cachet\Plugins\PluginRegistry::class)->config('acme-monitoring'));
+```
+
+Use `$config->get('token')` only when sending an authenticated request to a trusted endpoint. Never log
+the result. `$config->all()` excludes secrets. Only declared, unlocked fields are writable. Check
+`isLocked()` before using `set()` or `forget()`.
+
+For example, `$config->set('timeout', 10)` stores 10 even if the current default is 10. If a later
+release raises the default to 15, the saved timeout stays at 10. `$config->forget('timeout')` removes
+that choice and restores inheritance. If no value or plugin default exists, `get()` returns the fallback
+you pass as its second argument, or `null`.
+
+Core shares settings reads within a request or queue job and clears the cached values after a write. Activation checks still read
+the current database state.
+
+Core stores ordinary values as JSON in `plugins.config` and encrypts `plugins.secrets` with Laravel's
+application key. Preserve that key when restoring backups. `plugin_events` records the actor and changed
+field names without their values. Keep defaults in code and domain data in your plugin's own tables.
+Secret fields cannot have defaults or appear on dashboard forms.
+
+## Guard plugin work
+
+Register views, translations, commands and routes in your Laravel service provider even when the plugin is off.
+Respect `cachet.run_migrations` when loading migrations. Register schedules only when `cachet.register_schedules`
+allows them. Test the current state again when work begins, including manual command invocation.
+
+```php
+use Cachet\Plugins\Operations\EnsureOperationsEnabled;
+use Cachet\Plugins\Operations\OperationsScheduleEnabled;
+
+Route::post('monitoring/alerts', AlertController::class)
+    ->middleware(EnsureOperationsEnabled::class.':acme-monitoring');
+
+$schedule->command('monitoring:prune')->daily()->withoutOverlapping()
+    ->when(new OperationsScheduleEnabled('acme-monitoring'));
+```
+
+The webhook middleware returns 404 while disabled and 503 when state cannot be verified. Authenticate
+each enabled delivery separately. Scheduled tasks skip the tick if state is unavailable.
+For commands and listeners, inject `Cachet\Plugin\PluginState` and call `isEnabled()` with the plugin ID and
+`Cachet\Plugin\Capability::Operations`. For queued work, capture the activation **before** dispatch:
+
+```php
+use Cachet\Plugin\Capability;
+use Cachet\Plugins\Operations\SkipStaleActivation;
+
+$activation = $state->activationId('acme-monitoring', Capability::Operations);
+if ($activation !== null) {
+    ProcessAlert::dispatch($alertId)->through([new SkipStaleActivation('acme-monitoring', $activation)]);
+}
+```
+
+The middleware discards work from a previous activation, even after re-enabling. If storage is unavailable,
+`isEnabled()` returns `false`, but `activationId()` throws `Cachet\Plugin\PluginStateUnavailable`. Let the
+exception reach Laravel so the worker can retry according to its retry policy. Recheck the activation before
+irreversible effects in long-running jobs. An activation ID is not a credential or a user permission.
+
+## Test compatibility
+
+Use the checks that match your plugin. These examples use `MonitoringSettings` above and the classes from
+the [dashboard](/v3.x/plugins/dashboard), [status page](/v3.x/plugins/status-page) and
+[authentication](/v3.x/plugins/authentication) guides. Autoload your concrete handlers and supply your
+identity link resolver as `$resolver`. The checks do not dispatch handlers, render views or create routes.
+
+```php
+$form = \Cachet\Plugin\Definitions::settings(new \Acme\Monitoring\MonitoringSettings());
+$plugins = [new \Acme\Monitoring\MonitoringPlugin(), new \Acme\Prometheus\PrometheusPlugin()];
+$pages = \Cachet\Plugin\Definitions::dashboard($plugins);
+$widgets = \Cachet\Plugin\Definitions::homeWidgets($plugins);
+$views = \Cachet\Plugin\Definitions::statusPage([new \Acme\Monitoring\Notices()]);
+$signIn = new \Acme\Auth\SignIn($resolver);
+$methods = \Cachet\Plugin\Definitions::authentication([$signIn]);
+```
+
+`settings()` returns one form. The other results use the plugin ID and then the page, widget, extension or method ID, such as `$pages['acme-prometheus']['rules']`.
+Keep both IDs when dispatching requests and looking up identity links. Empty lists return empty maps. Invalid definitions
+raise `InvalidArgumentException`. Never take a handler class from a request.
+
+In the host, test direct POSTs with missing and mismatched form IDs, denied widget data loads, revocation during
+MFA and active sessions, and jobs queued before a disable and re-enable cycle.

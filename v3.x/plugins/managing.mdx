@@ -1,0 +1,104 @@
+---
+title: 'Managing plugins'
+description: 'Install and configure optional plugins, synchronize deployments and retire plugins safely.'
+---
+
+<Warning>
+    Plugins are in development. These commands and **Settings → Plugins** require a development build of Core with plugin support.
+</Warning>
+
+Administrators can enable and disable **optional** plugins. The application controls **host-managed** plugins.
+If you see no enable or disable button for a host-managed plugin, contact the team that deploys Cachet.
+
+## Install an optional plugin
+
+Only install packages you trust. Their PHP code runs with the same access as the host application, even
+when the plugin is disabled. Cachet controls its own entry points. A plugin must guard its other work.
+
+1. Install the package with Composer. Follow its setup instructions and run `php artisan migrate` if required.
+2. Open **Settings → Plugins** as an administrator. Check the plugin ID and its allowed capabilities.
+3. If **Configure** appears, save the required settings. Fields marked **Managed by host** are read-only.
+4. Select **Enable** and confirm. If Cachet reports a blocker, check the package version, migrations,
+   configuration and application logs. Enabling a plugin never runs migrations.
+5. Reload the dashboard to see new navigation items. Each user still needs the relevant permissions.
+
+## Configure settings and secrets
+
+Unlocked fields with a plugin default show it below the control. Saving another field leaves inherited values
+alone, so they follow future plugin updates. To stop using a saved value, select **Reset to default**
+beside the field and save the form. **Cancel** discards the reset.
+
+Cachet never displays a stored secret. Leave the field blank to keep it, enter a replacement to rotate it,
+or select **Remove stored secret** to clear it. You can't clear a required secret while a plugin is active.
+If another administrator saves first, Cachet rejects your stale form. Reopen **Configure** to see the
+latest settings before trying again. If an optional plugin's settings definition breaks after an upgrade,
+you can still disable it.
+
+Before editing an active sign-in plugin, complete a local administrator login, including MFA, within
+the last 15 minutes. Saving a change invalidates that plugin's existing sign-in sessions, callbacks and
+pending MFA challenges. It leaves other plugins and queued operations alone. To invalidate queued work,
+disable and re-enable the optional plugin.
+
+## Manage optional plugins with Artisan
+
+List plugins, then use the relevant command with the ID from the list:
+
+```bash
+php artisan cachet:plugins
+php artisan cachet:plugin:enable acme-monitoring
+php artisan cachet:plugin:disable acme-monitoring
+```
+
+Disabling stops new work through guarded entry points. It preserves settings, history and account links.
+Before disabling or replacing a sign-in plugin, sign in as an administrator on Cachet’s local login page
+and complete any MFA challenge. Cachet checks for that login within the last 15 minutes and rechecks the
+account. A login through another application or an authentication plugin does not count. Web and CLI
+processes need a shared cache.
+
+## Synchronize a deployment
+
+After migrations and rebuilding configuration, run this once from the new release before sending traffic
+to it or restarting workers:
+
+```bash
+php artisan cachet:plugins:sync
+```
+
+Cachet compares the declared capabilities, their implementation classes, the `check` class and the
+[host generation](/v3.x/plugins/building#register-an-always-active-plugin-in-the-host) with the last activation.
+
+- An unchanged registration keeps its activation. Changing only the `settings` class or package version does not rotate it.
+- A new or changed host-managed registration activates automatically after validation.
+- A changed or removed optional registration loses its activation. A plugin that switches from host-managed to optional also needs an administrator to enable it again.
+
+Jobs guarded by the previous activation cannot run after a change of activation. A settings change alone
+does not cancel those jobs. Sign-in sessions, pending callbacks and MFA challenges also expire when the
+plugin's saved settings change or a deployment changes its effective defaults or host overrides. For example,
+raising an inherited timeout expires sign-in sessions, but raising a default masked by a saved value does not.
+
+Cachet records the changes together. If a host check fails or recovery access is missing, the command fails
+and rolls back the changes. Keep the previous release serving traffic, resolve the blocker and run the command
+again. Reading state from an older worker never changes a newer release’s activation.
+
+## Upgrade or remove a plugin
+
+Stop incoming deliveries and pause new dispatches first. Drain queued work that must finish while the old
+job classes are available. Work already running may finish even after deactivation. For a sign-in plugin,
+confirm local administrator access within 15 minutes of the change.
+
+### Optional plugins
+
+Disable the plugin in **Settings → Plugins** before changing its registration or removing its code.
+
+- **Upgrade:** Update the package, apply migrations, rebuild cached configuration and routes, run `php artisan cachet:plugins:sync` and restart workers. Check required settings, enable the plugin and resume deliveries.
+- **Remove:** Remove manual registrations, overrides and the Composer package. Rebuild caches, synchronize plugins and restart workers.
+
+### Host-managed plugins
+
+Change the host application's `PluginRegistry::always()` registration through a deployment. Neither the
+dashboard nor the CLI can disable it.
+
+- **Upgrade:** Update the package and supply any new required settings. Change `generation` if old jobs and sessions must expire. Apply migrations, rebuild caches, synchronize plugins and restart workers before resuming deliveries.
+- **Remove:** Remove the `always()` call, any manual registration and overrides. Remove the package or exclude it from Laravel discovery if it must stay installed. Rebuild caches, synchronize plugins and restart workers. If discovery remains enabled, the plugin returns as an optional plugin, initially off.
+
+Cachet does not drop plugin tables on removal. Follow the package's retention instructions.

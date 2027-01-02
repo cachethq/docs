@@ -61,9 +61,19 @@
                   "v3.x/configuration/customization",
                   "v3.x/configuration/theme",
                   "v3.x/configuration/theme-hooks",
-                  "v3.x/configuration/plugins",
                   "v3.x/configuration/beacon",
                   "v3.x/configuration/api-keys"
+                ]
+              },
+              {
+                "group": "Plugins",
+                "pages": [
+                  "v3.x/configuration/plugins",
+                  "v3.x/plugins/managing",
+                  "v3.x/plugins/building",
+                  "v3.x/plugins/dashboard",
+                  "v3.x/plugins/status-page",
+                  "v3.x/plugins/authentication"
                 ]
               },
               {
