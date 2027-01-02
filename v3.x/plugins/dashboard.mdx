@@ -1,0 +1,224 @@
+---
+title: 'Dashboard extensions'
+description: 'Add authorized pages, widgets, forms and tables to the Cachet dashboard.'
+---
+
+<Warning>
+    Plugins are in development. Rendering these pages requires a development build of Core with plugin support.
+</Warning>
+
+## Add a page
+
+[Register a dashboard capability](/v3.x/plugins/building#choose-how-to-register-a-plugin) and implement
+`Cachet\Plugin\DashboardPlugin`. The following example adds **Integrations → Monitoring**.
+The plugin supplies a Blade view and an action that previews a rule.
+
+```php MonitoringPlugin.php
+<?php
+
+namespace Acme\Monitoring;
+
+use Acme\Monitoring\Actions\PreviewRule;
+use Cachet\Plugin\DashboardPlugin;
+use Cachet\Plugin\Page;
+
+final class MonitoringPlugin implements DashboardPlugin
+{
+    public function id(): string
+    {
+        return 'acme-monitoring';
+    }
+
+    public function pages(): array
+    {
+        return [
+            new Page(
+                id: 'rules',
+                label: 'monitoring::dashboard.title',
+                group: 'integrations',
+                view: 'monitoring::rules',
+                ability: 'manage-monitoring',
+                actions: ['preview' => PreviewRule::class],
+            ),
+        ];
+    }
+}
+```
+
+Choose a stable, vendor-prefixed plugin ID of at most 255 characters. Start IDs and action names with an ASCII letter, then use letters,
+digits, hyphens or underscores. Page IDs must be unique within the plugin. Cachet translates
+`label` for the current user and places the page in the `integrations` or `settings` group.
+Return the same definitions for every user. Do not read request or database state in `pages()`.
+
+Register your views and translations in your Laravel service provider. Set `monitoring::dashboard.title`
+to `Monitoring` in the English translation file. Use a Laravel view composer to load rule data when the page renders.
+
+## Submit an action
+
+Cachet passes an `$actions` map of generated URLs to the view. Render only the page content. Use standard
+Blade forms and the supplied URLs so your plugin works when the host changes the dashboard path.
+
+```blade rules.blade.php
+<form method="POST" action="{{ $actions['preview'] }}">
+    @csrf
+    <label>Service <input name="service" required></label>
+    <button type="submit">Preview rule</button>
+</form>
+```
+
+Cachet resolves `PreviewRule` through Laravel’s container and calls its `__invoke` method with the current
+`Illuminate\Http\Request`. Validate the input, check access to any records and return a redirect or JSON response.
+Omit `actions` for a read-only page.
+
+## Control access
+
+Define the `manage-monitoring` ability with Laravel’s Gate. Cachet checks the page ability and the host’s
+feature restrictions for `acme-monitoring` before showing the navigation item, rendering the page or dispatching
+an action. Your plugin does not need to call Core to perform these checks.
+
+If an action requires stronger permissions than the page, authorize it in the handler before making changes.
+Register incoming webhooks separately in your service provider and authenticate them independently of dashboard users.
+
+## Compose a dashboard and resource
+
+`HasDashboards`, `HasHomeWidgets` and `HasResources` each extend `DashboardPlugin`. Combine them as needed. Return ordinary
+pages from `pages()` and give each dashboard and resource its own `Page`. Don't repeat those pages in `pages()`.
+The three lists share one set of page IDs. Each dashboard needs at least one widget, in display order.
+
+For example, a Prometheus author could show webhook health on an overview and manage alert rules on a separate page.
+The action classes in this example belong to the integration. Supply an invokable class for each action.
+
+```php PrometheusPlugin.php
+<?php
+
+namespace Acme\Prometheus;
+
+use Cachet\Plugin\{Dashboard, HasDashboards, HasHomeWidgets, HasResources, Page, Resource, Widget};
+use Cachet\Plugin\UI\{Column, Field, Form, Table};
+
+final class PrometheusPlugin implements HasDashboards, HasHomeWidgets, HasResources
+{
+    public function id(): string
+    {
+        return 'acme-prometheus';
+    }
+
+    public function pages(): array
+    {
+        return [new Page(
+            id: 'alertmanager', label: 'prometheus::setup.title', group: 'integrations',
+            view: 'prometheus::setup', ability: 'manage-prometheus',
+            actions: ['preview' => PreviewWebhook::class],
+            forms: [new Form(
+                id: 'payload', action: 'preview', submit: 'prometheus::preview.run',
+                fields: [Field::textarea('json', 'prometheus::preview.payload', required: true)],
+                transient: true,
+            )],
+            tables: [new Table('history', [Column::text('reference', 'prometheus::history.id')])],
+        )];
+    }
+
+    public function homeWidgets(): array
+    {
+        return [new Widget('webhook-health', 'prometheus::health.title', 'prometheus::health',
+            ability: 'view-prometheus')];
+    }
+
+    public function dashboards(): array
+    {
+        return [new Dashboard(
+            page: new Page('overview', 'prometheus::overview.title', 'integrations',
+                'prometheus::overview', 'view-prometheus'),
+            widgets: [
+                new Widget('health', 'prometheus::health.title', 'prometheus::health'),
+                new Widget('failures', 'prometheus::failures.title', 'prometheus::failures',
+                    ability: 'manage-prometheus'),
+            ],
+        )];
+    }
+
+    public function resources(): array
+    {
+        return [new Resource(
+            page: new Page('rules', 'prometheus::rules.title', 'integrations',
+                'prometheus::rules', 'manage-prometheus', actions: [
+                    'save' => SaveRule::class,
+                    'toggle' => ToggleRule::class,
+                    'reorder' => ReorderRules::class,
+                ]),
+            table: new Table('rules', [
+                Column::text('title', 'prometheus::rules.title'),
+                Column::tags('labels', 'prometheus::rules.labels'),
+                Column::badge('impact', 'prometheus::rules.impact'),
+                Column::toggle('enabled', 'prometheus::rules.enabled',
+                    action: 'toggle', confirm: 'prometheus::rules.confirm'),
+            ], editForm: 'rule', reorderAction: 'reorder'),
+            editor: new Form('rule', 'save', 'prometheus::rules.save', [
+                Field::text('title', 'prometheus::rules.title', required: true),
+                Field::select('component', 'prometheus::rules.component', required: true),
+                Field::textarea('message', 'prometheus::rules.message'),
+                Field::toggle('enabled', 'prometheus::rules.enabled'),
+            ]),
+        )];
+    }
+}
+```
+
+### Choose where a widget appears
+
+`dashboards()` defines a plugin-owned page. Its widgets inherit the page ability. A widget ability adds a
+restriction: here a viewer can see health, but only someone with both abilities can see failed deliveries.
+
+`homeWidgets()` contributes to Cachet’s existing dashboard. Each home widget needs an explicit ability because
+there is no plugin page to inherit one from. For a widget-only plugin, implement `HasHomeWidgets` and return
+`[]` from `pages()`. Home widget IDs must be unique within the plugin. They do not create routes.
+
+Core appends home widgets after the built-ins in plugin order, then declaration order. It checks
+dashboard access, the plugin feature and applicable abilities **before** loading widget data. Always authorize
+sensitive actions in their handlers, even if the widget is hidden.
+
+### Register forms and tables once
+
+Pass ordered lists to `Page` using `forms:` and `tables:`. Read the resulting maps by ID, for example
+`$page->forms['payload']` and `$page->tables['history']`. A page using ordinary Blade can omit both lists.
+`withControls($forms, $tables)` returns a new page with additional controls. `validateControls()` only checks
+the additions. It does not register them.
+
+`Resource` adds its table and optional editor to a copy of the supplied page. Use `$resource->page` for the
+combined maps. Do not repeat those controls in the page constructor. All pages reject duplicate control IDs,
+undeclared actions and `editForm` references to missing or transient forms. The column name `id` is reserved
+for the opaque row key. To display an identifier, use a separate column such as `reference`.
+
+For read-only history, omit the editor, `editForm`, toggles and `reorderAction`. Your plugin still queries and
+saves records. Load values, options and rows only after authorization.
+
+### Protect webhook previews
+
+Give a transient form a dedicated action. The package rejects an action shared between a transient form and
+a persistent form, toggle or reorder operation. In the example, `$page->isTransientAction('preview')` is
+`true` even before the host receives any form data. Unknown actions throw `InvalidArgumentException`.
+
+Core looks up the registered route action first. For transient actions it requires JSON and returns validation
+errors without flashing input, even if the form ID is missing or wrong. Return JSON from the handler.
+Never log, persist or flash a raw webhook payload.
+
+### Supply data at render time
+
+Use a view composer to supply only authorized rows, values and select options. The Blade components
+take the definitions above as `$resource->editor` and `$resource->table`:
+
+```blade prometheus::rules
+<x-cachet::dashboard.form :definition="$resource->editor" :values="$values" :options="$options" :record="$recordId" />
+<x-cachet::dashboard.table :definition="$resource->table" :rows="$rows" :confirmations="$confirmations" />
+```
+
+- Key values by field name. Each select takes an ordered list of `value` and translated `label` string pairs.
+  Each row has a unique string `id`. Supply text as strings, tags as lists of strings, toggles as booleans and
+  badges as a `label` string and a `Cachet\Plugin\UI\Tone` (`Neutral`, `Success`, `Warning` or `Danger`).
+- Edit with a GET carrying `form=rule&record=42`. Authorize the lookup. Submit `form`, optional `record` and
+  `values` by CSRF-protected POST. A null record means create. Validate on the server and restore errors and
+  input only for that persistent form and record.
+- Confirm changes with the translated prompt and optional `confirmations[recordId][column]` text. Send the
+  desired `values.enabled` state, never an instruction to invert it. Normalize `0` and `1` and reject missing values.
+- Reorder only a complete list. The first matching rule wins. Check `values.order` contains every authorized
+  ID exactly once and save the entire order atomically.

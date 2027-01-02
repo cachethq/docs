@@ -1,0 +1,117 @@
+---
+title: 'Status page extensions'
+description: 'Build and test a complete optional plugin that adds a support link below the status summary.'
+---
+
+<Warning>
+    Plugins are in development. You can test the definition with PHP and Composer today. Rendering it in Cachet requires a development build of Core with plugin support. For current releases, use [theme hooks](/v3.x/configuration/theme-hooks).
+</Warning>
+
+## Create the package
+
+Create a directory named `monitoring` beside your Cachet application. Add the following four files inside it.
+Laravel discovers the service provider and Cachet reads `cachet-plugins` from the same package manifest.
+Only `status_page` is declared, so the plugin adds no dashboard pages or sign-in methods.
+
+```json composer.json
+{
+  "name": "acme/monitoring",
+  "description": "Show a support link on a Cachet status page.",
+  "license": "MIT",
+  "require": {
+    "php": "^8.4",
+    "cachethq/plugin": "^0.1.1",
+    "illuminate/support": "^12.0 || ^13.0"
+  },
+  "autoload": {
+    "psr-4": { "Acme\\Monitoring\\": "src/" }
+  },
+  "extra": {
+    "laravel": {
+      "providers": ["Acme\\Monitoring\\MonitoringServiceProvider"],
+      "cachet-plugins": [
+        { "id": "acme-monitoring", "status_page": "Acme\\Monitoring\\Notices" }
+      ]
+    }
+  }
+}
+```
+
+## Register the view
+
+```php src/MonitoringServiceProvider.php
+<?php
+
+namespace Acme\Monitoring;
+
+use Illuminate\Support\ServiceProvider;
+
+final class MonitoringServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'monitoring');
+    }
+}
+```
+
+Replace the example URL with your public support address. Keep private alert labels and dashboard data out of this view.
+
+```blade resources/views/support.blade.php
+<p><a href="https://example.org/support">Contact support</a></p>
+```
+
+## Choose a render hook
+
+The plugin ID must match the ID in `composer.json`. The `monitoring::` prefix matches the view namespace registered above.
+
+```php src/Notices.php
+<?php
+
+namespace Acme\Monitoring;
+
+use Cachet\Plugin\{StatusPageExtension, StatusPageHook, StatusPagePlugin};
+
+final class Notices implements StatusPagePlugin
+{
+    public function id(): string
+    {
+        return 'acme-monitoring';
+    }
+
+    public function extensions(): array
+    {
+        return [new StatusPageExtension('support', StatusPageHook::StatusSummaryAfter, 'monitoring::support')];
+    }
+}
+```
+
+`StatusPageHook` matches the [render hook positions](/v3.x/configuration/theme-hooks#available-render-hooks).
+Use `Banner` for a notice below navigation or `Footer` for footer content. Item hooks can run several times.
+Optional sections may never render. Escape dynamic text with Blade because the hook inserts HTML.
+
+Leave `scopes` empty for Core’s current templates. Named scopes apply only when a renderer supplies matching
+names. Core runs unscoped callbacks first, then matched scopes, calling each extension only once per render.
+
+## Test the definition
+
+From `monitoring`, run the following commands. The last command should print `monitoring::support`.
+It validates the definition without rendering Blade.
+
+```bash
+composer install
+php -r 'require "vendor/autoload.php"; $views = Cachet\Plugin\Definitions::statusPage([new Acme\Monitoring\Notices()]); echo $views["acme-monitoring"]["support"]->view, PHP_EOL;'
+```
+
+## Try it in Cachet
+
+From the development application's directory, install the local package:
+
+```bash
+composer config repositories.monitoring path ../monitoring
+composer require 'acme/monitoring:@dev'
+```
+
+Open [Settings → Plugins](/v3.x/plugins/managing#install-an-optional-plugin) and enable `acme-monitoring`.
+Visit the public status page and look for **Contact support** below the summary. Disable the plugin and
+reload the page to confirm the link disappears.

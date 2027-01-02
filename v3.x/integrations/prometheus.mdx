@@ -1,0 +1,144 @@
+---
+title: 'Prometheus'
+icon: 'plug'
+description: 'Use Alertmanager webhooks to open and resolve Cachet incidents.'
+---
+
+<Warning>
+    The Prometheus integration and plugin registration in Cachet are in development. These instructions do not work with current releases.
+</Warning>
+
+The Prometheus integration receives webhooks from Alertmanager. Cachet does not need a direct connection to your
+Prometheus server. You choose which alerts open public [incidents](/v3.x/guide/incidents),
+which [components](/v3.x/guide/components) they affect, and what customers see.
+For events travelling in the other direction, see [Webhooks](/v3.x/guide/webhooks).
+
+## Install the integration
+
+Run these commands from your Cachet application directory:
+
+```bash
+composer require cachethq/prometheus
+php artisan migrate
+```
+
+Open **Settings → [Plugins](/v3.x/configuration/plugins)**. Check that the integration lists **Dashboard** and
+**Operations**, then enable it. A discovered plugin needs no entry in `config/cachet.php`.
+
+Generate a dedicated random bearer token. Set `CACHET_PROMETHEUS_ALERTMANAGER_TOKEN` to that value on the Cachet server
+and `CACHET_PROMETHEUS_ALERTMANAGER_ENABLED` to `true`. Store the same token in a file readable by Alertmanager,
+such as `/run/secrets/cachet-prometheus-alertmanager`. Store only the token, without the `Bearer` prefix.
+You do not need a Cachet API key.
+
+Rebuild any cached configuration and routes. Open **Integrations → Prometheus** and select **Setup** beside
+**Alertmanager webhook**. Copy the HTTPS webhook URL.
+
+## Choose what to publish
+
+Start with a service-level alert. If ten instances send distinct alerts, one rule can open ten public incidents.
+
+Select **New rule**. For example, to report an outage affecting checkout in production:
+
+| Field | Example |
+| --- | --- |
+| Public incident title | Checkout unavailable |
+| Match all labels | `service=checkout, environment=production, severity=critical` |
+| Component | Checkout API |
+| Impact | Major outage |
+| Public message | We’re investigating a disruption to checkout. |
+| Recovery message | Customers can complete checkout again. |
+
+Create the rule, then enable it and confirm the public message. New rules start disabled. Cachet uses the text
+you enter instead of publishing alert annotations or internal links. Subscriber notifications are off by default.
+
+Every label in the rule must match exactly. Extra labels are fine. Use **Reorder** to put specific rules above
+broader ones. Only the first matching enabled rule applies.
+
+## Preview a webhook before routing alerts
+
+Before connecting a live receiver, select **Preview webhook**, paste this sample and select **Run preview**.
+Previewing does not create incidents or change component status.
+
+```json
+{
+  "version": "4",
+  "alerts": [
+    {
+      "status": "firing",
+      "fingerprint": "0a6b9787cc5821e4",
+      "startsAt": "2026-01-15T10:00:00Z",
+      "labels": {
+        "alertname": "CheckoutUnavailable",
+        "service": "checkout",
+        "environment": "production",
+        "severity": "critical"
+      }
+    }
+  ]
+}
+```
+
+Check that the preview shows **Checkout unavailable** and a **Major outage** for **Checkout API**.
+Change `production` to `staging` and run it again. With only the example rule enabled, no rule should match.
+
+## Send alerts to Cachet
+
+Add this entry to the existing `receivers` list in `alertmanager.yml`. Replace the example URL with the one
+from **Setup**. Keep `send_resolved` enabled so Cachet receives recovery notifications.
+
+```yaml alertmanager.yml
+- name: cachet
+  webhook_configs:
+    - url: https://status.example.com/integrations/prometheus/alertmanager/webhook
+      send_resolved: true
+      max_alerts: 0
+      http_config:
+        authorization:
+          type: Bearer
+          credentials_file: /run/secrets/cachet-prometheus-alertmanager
+```
+
+To keep your existing on-call notifications, add a child route **before** the existing routes for those alerts.
+This example matches a service-level checkout alert and continues to the next sibling route.
+
+```yaml alertmanager.yml
+- receiver: cachet
+  matchers:
+    - 'alertname="CheckoutUnavailable"'
+    - 'environment="production"'
+  continue: true
+```
+
+<Warning>
+    `continue: true` checks later sibling routes. It does not also notify the parent receiver.
+    If you rely on the parent as your fallback, add an explicit fallback sibling for it and test your routing before reloading.
+</Warning>
+
+Run `amtool check-config alertmanager.yml`. Use the following command to check that the sample alert reaches
+both `cachet` and your usual on-call receiver. Include any other labels your routes require.
+
+```bash
+amtool config routes test --config.file=alertmanager.yml \
+  alertname=CheckoutUnavailable environment=production service=checkout severity=critical
+```
+
+Reload Alertmanager and check **Activity** after the next delivery. See the
+[Alertmanager configuration reference](https://prometheus.io/docs/alerting/latest/configuration/#webhook_config)
+for more receiver options.
+
+## Check an open incident
+
+Cachet processes each alert in a group separately. Repeated deliveries with the same fingerprint and start time
+refer to the same incident. A later start time identifies a new occurrence.
+
+When the alert resolves, Cachet posts the recovery message and marks the incident **Fixed**. Another incident
+or a maintenance window can still affect the component. Cachet does not overwrite its normal status.
+
+| Symptom | What to check |
+| --- | --- |
+| No deliveries | Check the route, webhook URL and `CACHET_PROMETHEUS_ALERTMANAGER_ENABLED`. A `401` means the bearer credentials were rejected. |
+| Delivery received but no incident | Preview the alert’s own labels. Check rule order and whether the rule is enabled. |
+| Incident still open | Check `send_resolved` and **Activity**. Silence alone never resolves an incident. Resolve it manually if necessary. |
+
+To stop opening new incidents while allowing existing ones to recover, disable the rules. Wait for **Open incidents**
+to clear before disabling the receiver. Removing the dashboard entry alone leaves the webhook running.

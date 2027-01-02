@@ -66,8 +66,20 @@
                 ]
               },
               {
+                "group": "Plugins",
+                "pages": [
+                  "v3.x/configuration/plugins",
+                  "v3.x/plugins/managing",
+                  "v3.x/plugins/building",
+                  "v3.x/plugins/dashboard",
+                  "v3.x/plugins/status-page",
+                  "v3.x/plugins/authentication"
+                ]
+              },
+              {
                 "group": "Integrations",
                 "pages": [
+                  "v3.x/integrations/prometheus",
                   "v3.x/integrations/oh-dear"
                 ]
               },

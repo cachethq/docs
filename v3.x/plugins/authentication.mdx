@@ -1,0 +1,88 @@
+---
+title: 'Authentication extensions'
+description: 'Connect LDAP, OIDC or SAML to existing Cachet accounts while Cachet controls access, MFA and sessions.'
+---
+
+<Warning>
+    Plugins are in development. Sign-in integration requires a development build of Core with plugin support.
+</Warning>
+
+## Register sign-in separately
+
+Declare `authentication` in the [plugin registration](/v3.x/plugins/building#choose-how-to-register-a-plugin)
+with `\Acme\Auth\SignIn::class`. Bind `IdentityLinkResolver` to your implementation in the service provider.
+Keep a [local administrator login](/v3.x/plugins/managing#manage-optional-plugins-with-artisan) available for recovery.
+
+Keep **Settings → Authentication** on a `DashboardPlugin` page with a management ability. Only explicitly
+registered `AuthenticationPlugin` instances may supply guest methods. Return enabled connections only.
+These example handler names stand for concrete classes your package provides.
+
+```php SignIn.php
+<?php
+
+namespace Acme\Auth;
+
+use Cachet\Plugin\AuthenticationPlugin;
+use Cachet\Plugin\Auth\{IdentityLinkResolver, Interaction, Method};
+
+final class SignIn implements AuthenticationPlugin
+{
+    public function __construct(private IdentityLinkResolver $resolver) {}
+
+    public function id(): string
+    {
+        return 'acme-auth';
+    }
+
+    public function methods(): array
+    {
+        return [
+            new Method('directory', 'Staff directory', Interaction::Credentials, Ldap::class),
+            new Method('office', 'Office', Interaction::Redirect, Oidc::class, callbackMethod: 'GET'),
+            new Method('partners', 'Partners', Interaction::Redirect, Saml::class, callbackMethod: 'POST'),
+        ];
+    }
+
+    public function links(): IdentityLinkResolver
+    {
+        return $this->resolver;
+    }
+}
+```
+
+Both handler interfaces live in `Cachet\Plugin\Auth`. Use the method ID as the connection. Keep secrets and
+trusted endpoints in host configuration. Do not store or log credentials, assertions or tokens. Repeat
+`#[\SensitiveParameter]` on password and callback input parameters in your implementation.
+
+| Handler | Contract |
+| --- | --- |
+| `CredentialsHandler` | `authenticate(string $connection, string $username, string $password): ?VerifiedIdentity`. For LDAP, reject empty passwords and bind over verified TLS to just the selected directory. |
+| `RedirectHandler` | `start(string $connection, string $callbackUrl): string` returns a trusted provider URL. `callback(string $connection, array $parameters): ?VerifiedIdentity` receives untrusted query or POST fields. Bind the response to the initiating browser, verify it with a protocol library and reject replays. |
+
+Return `null` on failure. After verifying the proof and required groups, return a `VerifiedIdentity` with the
+connection, authority, stable subject and list of group strings. Use the OIDC issuer and `sub`, SAML entity ID
+and persistent NameID, or directory ID and immutable entry UUID. The auth integration stores administrator-approved
+links to existing accounts. Never match by email or grant roles from claims.
+
+## Recheck the original account link
+
+Supply your own `Cachet\Plugin\Auth\IdentityLinkResolver` to `SignIn`. Each plugin owns its resolver and storage.
+Both methods return `Cachet\Plugin\Auth\IdentityLink` or `null`:
+
+| Method | Lookup |
+| --- | --- |
+| `resolve(VerifiedIdentity $identity)` | Match the connection, trusted authority and stable subject to an active link. |
+| `find(string $connection, string $linkId)` | Look up the original link on that connection, even after the provider callback has finished. |
+
+Return `new IdentityLink(id: 'link:1', userId: '0042')` for an active link, using your own opaque, nonblank
+string IDs. Return `null` for a missing, revoked or replaced link. Issue a fresh link ID on every relink,
+even when linking the same user again.
+
+Register `login/plugins/{plugin}/{connection}/callback` relative to the dashboard URL with the identity provider.
+Use the exact callback URL passed to `start()`. Core limits the browser’s pending attempt to five minutes and
+claims it once. Your handler must still verify protocol state, PKCE or RelayState as appropriate. Cross-site POST
+callbacks require session cookies that the browser sends with that POST.
+
+Core checks the selected method and verified connection. Before completing MFA and on protected dashboard
+requests, it rechecks the activation, method, original link and user IDs, and dashboard access. A failed lookup
+ends access. Core owns MFA, recovery and sessions. Local sign-in remains independent.

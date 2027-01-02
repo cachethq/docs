@@ -1,0 +1,46 @@
+---
+title: 'Plugins'
+icon: 'code'
+description: 'Choose how to manage or build a Cachet plugin and try the standalone Prometheus example.'
+---
+
+<Warning>
+    **Plugins are in development.** You can build and test plugin definitions today. The API may change before
+    its first stable release. The Settings page, commands and host integration require the development
+    version of Core with plugin support. They are not available in current releases.
+    To customize a public status page today, use [theme hooks](/v3.x/configuration/theme-hooks).
+</Warning>
+
+The [plugin package](https://github.com/cachethq/plugin) lets you describe dashboard pages, widgets and resources
+in PHP. Public status page views and sign-in methods are separate capabilities. Adding a dashboard page never
+publishes a view or enables a sign-in method.
+
+**Optional plugins** appear in **Settings → Plugins** after discovery. An administrator decides whether to
+enable them. **Host-managed plugins** are part of the application. Cachet shows their status and capabilities
+without an enable or disable button. Neither kind requires an entry in `config/cachet.php`.
+
+## Choose a guide
+
+| If you want to… | Start here |
+| --- | --- |
+| Install, configure, upgrade or remove a plugin | [Managing plugins](/v3.x/plugins/managing) |
+| Register a package, define settings or guard background work | [Building plugins](/v3.x/plugins/building) |
+| Add pages, widgets, forms and tables | [Dashboard extensions](/v3.x/plugins/dashboard) |
+| Build a small plugin that adds a public support link | [Status page extensions](/v3.x/plugins/status-page) |
+| Connect LDAP, OIDC or SAML to existing accounts | [Authentication extensions](/v3.x/plugins/authentication) |
+
+## Run the example plugin
+
+Use PHP 8.4 or later in the PHP 8 series and Composer. You don't need a Cachet installation or a Prometheus server.
+
+```bash
+git clone --branch v0.1.1 https://github.com/cachethq/plugin.git
+cd plugin
+composer install
+composer demo
+composer test
+```
+
+The [Prometheus example](https://github.com/cachethq/plugin/tree/v0.1.1/examples/Prometheus) creates a rule in memory,
+enables it and previews two alerts. The production alert matches. The staging alert does not. The demo prints
+the results in your terminal. It never receives live webhooks or publishes incidents.
